@@ -4,15 +4,10 @@
  */
 
 import React from 'react';
-import styles from './VehiclesPage.module.css';
+import Vehicles from './Vehicles.jsx';
 
 function VehiclesPage() {
-  return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Vehicles</h1>
-      <p className={styles.description}>Manage your fleet vehicles, registration, and status.</p>
-    </div>
-  );
+  return <Vehicles />;
 }
 
 export default VehiclesPage;
