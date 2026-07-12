@@ -222,3 +222,30 @@
 .emptyState p {
   font-size: var(--text-sm);
 }
+
+.actionsCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.editButton:hover {
+  color: var(--color-primary);
+  background-color: #eff6ff;
+}
+
+.editButton svg {
+  width: 16px;
+  height: 16px;
+}
+

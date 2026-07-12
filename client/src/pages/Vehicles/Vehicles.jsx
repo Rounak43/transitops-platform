@@ -6,27 +6,21 @@
  * and a modal dialog to register new vehicles to the fleet.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import VehicleTable from './VehicleTable.jsx';
 import styles from './Vehicles.module.css';
-
-// Initial dummy database of vehicles
-const INITIAL_VEHICLES = [
-  { id: 'V001', regNum: 'TX-452-MN', name: 'Metro Bus A-10', type: 'Bus', capacity: 55, odometer: 12450, acquisitionCost: 85000, status: 'Available' },
-  { id: 'V002', regNum: 'NY-889-BB', name: 'Cargo Truck T-45', type: 'Truck', capacity: 5, odometer: 42100, acquisitionCost: 120000, status: 'On Trip' },
-  { id: 'V003', regNum: 'CA-102-ZX', name: 'Transit Van V-12', type: 'Van', capacity: 12, odometer: 8300, acquisitionCost: 45000, status: 'In Shop' },
-  { id: 'V004', regNum: 'FL-671-OP', name: 'Shuttle Bus S-08', type: 'Bus', capacity: 30, odometer: 15600, acquisitionCost: 95000, status: 'On Trip' },
-  { id: 'V005', regNum: 'TX-902-QQ', name: 'City Sedan C-02', type: 'Sedan', capacity: 4, odometer: 2450, acquisitionCost: 28000, status: 'Available' },
-  { id: 'V006', regNum: 'IL-503-KK', name: 'Metro Bus A-15', type: 'Bus', capacity: 55, odometer: 198000, acquisitionCost: 87000, status: 'Retired' },
-  { id: 'V007', regNum: 'NY-441-LL', name: 'Transit Van V-19', type: 'Van', capacity: 15, odometer: 3200, acquisitionCost: 48000, status: 'On Trip' },
-  { id: 'V008', regNum: 'WA-702-XY', name: 'Cargo Truck T-09', type: 'Truck', capacity: 8, odometer: 89000, acquisitionCost: 135000, status: 'Available' },
-  { id: 'V009', regNum: 'CA-883-WW', name: 'City Sedan C-05', type: 'Sedan', capacity: 4, odometer: 124000, acquisitionCost: 31000, status: 'In Shop' },
-  { id: 'V010', regNum: 'OR-152-DF', name: 'Shuttle Bus S-14', type: 'Bus', capacity: 32, odometer: 5800, acquisitionCost: 92000, status: 'Available' },
-];
+import {
+  getAllVehicles,
+  createVehicle,
+  updateVehicle,
+  deleteVehicle
+} from '../../services/vehicleApi';
 
 function Vehicles() {
   // ── Database State ─────────────────────────────────────────────────────────
-  const [vehicles, setVehicles] = useState(INITIAL_VEHICLES);
+  const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // ── Filtering State ────────────────────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,8 +32,9 @@ function Vehicles() {
   const vehicleTypes = ['All', 'Bus', 'Van', 'Truck', 'Sedan'];
   const statuses = ['All', 'Available', 'On Trip', 'In Shop', 'Retired'];
 
-  // ── Add Vehicle Modal State ────────────────────────────────────────────────
+  // ── Modal & Form State ─────────────────────────────────────────────────────
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState(null);
   const [newRegNum, setNewRegNum] = useState('');
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState('Bus');
@@ -49,16 +44,44 @@ function Vehicles() {
   const [newStatus, setNewStatus] = useState('Available');
   const [formError, setFormError] = useState('');
 
+  // ── Load Vehicles on Mount ─────────────────────────────────────────────────
+  const fetchVehicles = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getAllVehicles();
+      if (res.success) {
+        setVehicles(res.data);
+      } else {
+        setError(res.message || 'Failed to fetch vehicles.');
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred while fetching vehicles.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVehicles();
+  }, []);
+
   // ── Filter Logic ───────────────────────────────────────────────────────────
   const filteredVehicles = useMemo(() => {
     return vehicles.filter((v) => {
+      const nameVal = v.vehicle_name || '';
+      const idVal = String(v.id || '');
+      const regVal = v.registration_number || '';
+      const typeVal = v.vehicle_type || '';
+      const statusVal = v.status || '';
+
       const matchesSearch =
-        v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.id.toLowerCase().includes(searchQuery.toLowerCase());
+        nameVal.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        idVal.toLowerCase().includes(searchQuery.toLowerCase());
       
-      const matchesReg = v.regNum.toLowerCase().includes(regSearchQuery.toLowerCase());
-      const matchesType = typeFilter === 'All' || v.type === typeFilter;
-      const matchesStatus = statusFilter === 'All' || v.status === statusFilter;
+      const matchesReg = regVal.toLowerCase().includes(regSearchQuery.toLowerCase());
+      const matchesType = typeFilter === 'All' || typeVal === typeFilter;
+      const matchesStatus = statusFilter === 'All' || statusVal === statusFilter;
 
       return matchesSearch && matchesReg && matchesType && matchesStatus;
     });
@@ -72,8 +95,41 @@ function Vehicles() {
     setStatusFilter('All');
   };
 
-  // ── Add Vehicle Submission ─────────────────────────────────────────────────
-  const handleAddVehicle = (e) => {
+  // ── Form Reset Helper ──────────────────────────────────────────────────────
+  const resetForm = () => {
+    setEditingVehicle(null);
+    setNewRegNum('');
+    setNewName('');
+    setNewType('Bus');
+    setNewCapacity('');
+    setNewOdometer('');
+    setNewAcqCost('');
+    setNewStatus('Available');
+    setFormError('');
+  };
+
+  // ── Open Modal for Create ──────────────────────────────────────────────────
+  const handleOpenCreateModal = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  // ── Open Modal for Edit ────────────────────────────────────────────────────
+  const handleOpenEditModal = (vehicle) => {
+    setEditingVehicle(vehicle);
+    setNewRegNum(vehicle.registration_number);
+    setNewName(vehicle.vehicle_name);
+    setNewType(vehicle.vehicle_type);
+    setNewCapacity(String(vehicle.maximum_load_capacity));
+    setNewOdometer(String(vehicle.odometer));
+    setNewAcqCost(String(vehicle.acquisition_cost));
+    setNewStatus(vehicle.status);
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  // ── Add/Edit Form Submission ───────────────────────────────────────────────
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -98,36 +154,60 @@ function Vehicles() {
       return;
     }
 
-    // Build vehicle object
-    const createdVehicle = {
-      id: `V0${vehicles.length + 1}`,
-      regNum: newRegNum.toUpperCase().trim(),
-      name: newName.trim(),
-      type: newType,
-      capacity: parseInt(newCapacity, 10),
+    const payload = {
+      registration_number: newRegNum.toUpperCase().trim(),
+      vehicle_name: newName.trim(),
+      vehicle_type: newType,
+      maximum_load_capacity: parseFloat(newCapacity),
       odometer: parseInt(newOdometer, 10),
-      acquisitionCost: parseFloat(newAcqCost),
+      acquisition_cost: parseFloat(newAcqCost),
       status: newStatus,
     };
 
-    // Update list state
-    setVehicles([createdVehicle, ...vehicles]);
-
-    // Close and reset form
-    setIsModalOpen(false);
-    setNewRegNum('');
-    setNewName('');
-    setNewType('Bus');
-    setNewCapacity('');
-    setNewOdometer('');
-    setNewAcqCost('');
-    setNewStatus('Available');
+    try {
+      if (editingVehicle) {
+        // Edit flow
+        const res = await updateVehicle(editingVehicle.id, payload);
+        if (res.success) {
+          await fetchVehicles();
+          setIsModalOpen(false);
+          resetForm();
+        } else {
+          setFormError(res.message || 'Failed to update vehicle.');
+        }
+      } else {
+        // Create flow
+        const res = await createVehicle(payload);
+        if (res.success) {
+          await fetchVehicles();
+          setIsModalOpen(false);
+          resetForm();
+        } else {
+          setFormError(res.message || 'Failed to create vehicle.');
+        }
+      }
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors)) {
+        setFormError(err.errors.map((e) => e.message).join(' '));
+      } else {
+        setFormError(err.message || 'An error occurred while saving.');
+      }
+    }
   };
 
   // ── Delete Vehicle Callback ────────────────────────────────────────────────
-  const handleDeleteVehicle = (id) => {
+  const handleDeleteVehicle = async (id) => {
     if (window.confirm('Are you sure you want to delete this vehicle from the registry?')) {
-      setVehicles(vehicles.filter((v) => v.id !== id));
+      try {
+        const res = await deleteVehicle(id);
+        if (res.success) {
+          await fetchVehicles();
+        } else {
+          alert(res.message || 'Failed to delete vehicle.');
+        }
+      } catch (err) {
+        alert(err.message || 'An error occurred while deleting.');
+      }
     }
   };
 
@@ -139,7 +219,7 @@ function Vehicles() {
           <h1 className={styles.title}>Vehicle Registry</h1>
           <p className={styles.subtitle}>Register, track, and manage all transit fleet vehicles.</p>
         </div>
-        <button className={styles.addButton} onClick={() => setIsModalOpen(true)}>
+        <button className={styles.addButton} onClick={handleOpenCreateModal}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
@@ -213,21 +293,32 @@ function Vehicles() {
         )}
       </section>
 
-      {/* ── Reusable Table ───────────────────────────────────────────────────── */}
+      {/* ── List / Loader Panel ──────────────────────────────────────────────── */}
       <section className={styles.tablePanel} aria-label="Vehicle Registry Listings">
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Vehicles List</h2>
           <span className={styles.recordCounter}>{filteredVehicles.length} vehicles registered</span>
         </div>
-        <VehicleTable vehicles={filteredVehicles} onDelete={handleDeleteVehicle} />
+
+        {loading ? (
+          <div className={styles.loadingSpinner}>Loading vehicles...</div>
+        ) : error ? (
+          <div className={styles.errorAlert}>{error}</div>
+        ) : (
+          <VehicleTable
+            vehicles={filteredVehicles}
+            onEdit={handleOpenEditModal}
+            onDelete={handleDeleteVehicle}
+          />
+        )}
       </section>
 
-      {/* ── Add Vehicle Modal Popup ─────────────────────────────────────────── */}
+      {/* ── Add/Edit Vehicle Modal Popup ────────────────────────────────────── */}
       {isModalOpen && (
         <div className={styles.modalOverlay} role="dialog" aria-modal="true">
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
-              <h3>Register New Fleet Vehicle</h3>
+              <h3>{editingVehicle ? 'Edit Fleet Vehicle' : 'Register New Fleet Vehicle'}</h3>
               <button className={styles.closeButton} onClick={() => setIsModalOpen(false)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -236,7 +327,7 @@ function Vehicles() {
               </button>
             </div>
 
-            <form className={styles.modalForm} onSubmit={handleAddVehicle}>
+            <form className={styles.modalForm} onSubmit={handleFormSubmit}>
               {formError && <div className={styles.errorMessage}>{formError}</div>}
 
               <div className={styles.formRow}>
@@ -307,7 +398,7 @@ function Vehicles() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-acq-cost">Acquisition Cost ($) *</label>
+                  <label htmlFor="modal-acq-cost">Acquisition Cost (₹) *</label>
                   <input
                     id="modal-acq-cost"
                     type="number"
@@ -338,7 +429,7 @@ function Vehicles() {
                   Cancel
                 </button>
                 <button type="submit" className={styles.modalSubmit}>
-                  Register Vehicle
+                  {editingVehicle ? 'Update Vehicle' : 'Register Vehicle'}
                 </button>
               </div>
             </form>

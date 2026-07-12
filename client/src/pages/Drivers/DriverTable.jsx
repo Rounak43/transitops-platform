@@ -20,7 +20,7 @@ const formatDate = (dateStr) => {
   });
 };
 
-function DriverTable({ drivers, onDelete }) {
+function DriverTable({ drivers, onEdit, onDelete }) {
   return (
     <div className={styles.tableContainer}>
       {drivers.length > 0 ? (
@@ -35,35 +35,36 @@ function DriverTable({ drivers, onDelete }) {
               <th>Trip Completion %</th>
               <th>Safety Score</th>
               <th>Status</th>
-              {onDelete && <th aria-label="Actions"></th>}
+              {(onEdit || onDelete) && <th aria-label="Actions"></th>}
             </tr>
           </thead>
           <tbody>
             {drivers.map((d) => {
               // Expiry check for visual warning alert
-              const isExpired = new Date(d.expiryDate) < new Date();
+              const isExpired = new Date(d.license_expiry_date) < new Date();
+              const tripCompletionVal = d.tripCompletion !== undefined ? d.tripCompletion : 100;
 
               return (
                 <tr key={d.id} className={styles.tableRow}>
                   <td className={styles.driverName}>{d.name}</td>
-                  <td className={styles.licenseNum}>{d.licenseNum}</td>
+                  <td className={styles.licenseNum}>{d.license_number}</td>
                   <td>
-                    <span className={styles.categoryBadge}>{d.licenseCategory}</span>
+                    <span className={styles.categoryBadge}>{d.license_category}</span>
                   </td>
                   <td className={`${styles.dateCell} ${isExpired ? styles.expiredDate : ''}`}>
-                    {formatDate(d.expiryDate)}
+                    {formatDate(d.license_expiry_date)}
                     {isExpired && <span className={styles.expiredLabel} title="License Expired">Expired</span>}
                   </td>
-                  <td className={styles.contactNum}>{d.contact}</td>
+                  <td className={styles.contactNum}>{d.contact_number}</td>
                   <td className={styles.numericCell}>
                     <div className={styles.completionContainer}>
-                      <span className={styles.numericVal}>{d.tripCompletion}%</span>
+                      <span className={styles.numericVal}>{tripCompletionVal}%</span>
                       <div className={styles.miniProgressBg}>
                         <div
                           className={styles.miniProgressFill}
                           style={{
-                            width: `${d.tripCompletion}%`,
-                            backgroundColor: d.tripCompletion > 90 ? 'var(--color-success)' : 'var(--color-primary)',
+                            width: `${tripCompletionVal}%`,
+                            backgroundColor: tripCompletionVal > 90 ? 'var(--color-success)' : 'var(--color-primary)',
                           }}
                         />
                       </div>
@@ -72,14 +73,14 @@ function DriverTable({ drivers, onDelete }) {
                   <td className={styles.numericCell}>
                     <span
                       className={`${styles.scoreVal} ${
-                        d.safetyScore >= 95
+                        d.safety_score >= 95
                           ? styles.scoreExcellent
-                          : d.safetyScore >= 85
+                          : d.safety_score >= 85
                           ? styles.scoreGood
                           : styles.scorePoor
                       }`}
                     >
-                      {d.safetyScore}%
+                      {d.safety_score}%
                     </span>
                   </td>
                   <td>
@@ -97,20 +98,36 @@ function DriverTable({ drivers, onDelete }) {
                       {d.status}
                     </span>
                   </td>
-                  {onDelete && (
+                  {(onEdit || onDelete) && (
                     <td>
-                      <button
-                        className={styles.deleteButton}
-                        onClick={() => onDelete(d.id)}
-                        title="Delete driver profile"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                          <line x1="10" y1="11" x2="10" y2="17" />
-                          <line x1="14" y1="11" x2="14" y2="17" />
-                        </svg>
-                      </button>
+                      <div className={styles.actionsCell}>
+                        {onEdit && (
+                          <button
+                            className={styles.editButton}
+                            onClick={() => onEdit(d)}
+                            title="Edit driver profile"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            className={styles.deleteButton}
+                            onClick={() => onDelete(d.id)}
+                            title="Delete driver profile"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              <line x1="10" y1="11" x2="10" y2="17" />
+                              <line x1="14" y1="11" x2="14" y2="17" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>

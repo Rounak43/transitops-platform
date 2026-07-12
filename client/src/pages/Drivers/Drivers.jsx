@@ -3,62 +3,120 @@
  *
  * Driver Management page.
  * Displays driver registry details, supports driver searches,
- * and allows adding new driver logs via a visual modal form.
+ * and allows adding/editing driver logs via a visual modal form.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import DriverTable from './DriverTable.jsx';
 import styles from './Drivers.module.css';
-
-// Initial dummy database of drivers
-const INITIAL_DRIVERS = [
-  { id: 'D001', name: 'Alex Mercer', licenseNum: 'DL-89021-A', licenseCategory: 'Commercial', expiryDate: '2028-05-15', contact: '+1 (555) 234-5678', tripCompletion: 98, safetyScore: 97, status: 'On Trip' },
-  { id: 'D002', name: 'Sarah Connor', licenseNum: 'DL-34190-B', licenseCategory: 'Commercial', expiryDate: '2027-11-20', contact: '+1 (555) 876-5432', tripCompletion: 95, safetyScore: 94, status: 'On Trip' },
-  { id: 'D003', name: 'David Miller', licenseNum: 'DL-77218-A', licenseCategory: 'Class A', expiryDate: '2026-03-10', contact: '+1 (555) 456-7890', tripCompletion: 89, safetyScore: 88, status: 'Available' },
-  { id: 'D004', name: 'Elena Rostova', licenseNum: 'DL-90123-C', licenseCategory: 'Class B', expiryDate: '2029-08-04', contact: '+1 (555) 123-4567', tripCompletion: 100, safetyScore: 99, status: 'On Trip' },
-  { id: 'D005', name: 'Marcus Aurelius', licenseNum: 'DL-55219-B', licenseCategory: 'Class A', expiryDate: '2025-10-30', contact: '+1 (555) 987-6543', tripCompletion: 91, safetyScore: 92, status: 'Available' },
-  { id: 'D006', name: 'Ryan Gosling', licenseNum: 'DL-22091-C', licenseCategory: 'Class C', expiryDate: '2026-07-22', contact: '+1 (555) 345-6789', tripCompletion: 96, safetyScore: 95, status: 'On Trip' },
-  { id: 'D007', name: 'Jack Sparrow', licenseNum: 'DL-00711-X', licenseCategory: 'Class A', expiryDate: '2026-01-01', contact: '+1 (555) 678-9012', tripCompletion: 74, safetyScore: 68, status: 'Off Duty' },
-  { id: 'D008', name: 'Zoe Saldana', licenseNum: 'DL-66125-A', licenseCategory: 'Commercial', expiryDate: '2024-12-31', contact: '+1 (555) 789-0123', tripCompletion: 99, safetyScore: 98, status: 'Available' },
-  { id: 'D009', name: 'Walter White', licenseNum: 'DL-99381-B', licenseCategory: 'Class B', expiryDate: '2025-02-14', contact: '+1 (555) 890-1234', tripCompletion: 82, safetyScore: 75, status: 'Suspended' },
-];
+import {
+  getAllDrivers,
+  createDriver,
+  updateDriver,
+  deleteDriver
+} from '../../services/driverApi';
 
 function Drivers() {
   // ── Database State ─────────────────────────────────────────────────────────
-  const [drivers, setDrivers] = useState(INITIAL_DRIVERS);
+  const [drivers, setDrivers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   // ── Filtering State ────────────────────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('');
 
-  // ── Add Driver Modal State ──────────────────────────────────────────────────
+  // ── Add/Edit Driver Modal State ─────────────────────────────────────────────
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDriver, setEditingDriver] = useState(null);
   const [newName, setNewName] = useState('');
   const [newLicenseNum, setNewLicenseNum] = useState('');
   const [newCategory, setNewCategory] = useState('Commercial');
   const [newExpiryDate, setNewExpiryDate] = useState('');
   const [newContact, setNewContact] = useState('');
-  const [newTripCompletion, setNewTripCompletion] = useState('');
   const [newSafetyScore, setNewSafetyScore] = useState('');
   const [newStatus, setNewStatus] = useState('Available');
   const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+
+  // ── Load Drivers on Mount ──────────────────────────────────────────────────
+  const fetchDrivers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await getAllDrivers();
+      if (res.success) {
+        setDrivers(res.data);
+      } else {
+        setError(res.message || 'Failed to fetch drivers.');
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred while fetching drivers.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDrivers();
+  }, []);
 
   // ── Filter Logic ───────────────────────────────────────────────────────────
   const filteredDrivers = useMemo(() => {
     return drivers.filter((d) => {
       const query = searchQuery.toLowerCase();
+      const nameVal = d.name || '';
+      const licenseVal = d.license_number || '';
+      const catVal = d.license_category || '';
+      const contactVal = d.contact_number || '';
       return (
-        d.name.toLowerCase().includes(query) ||
-        d.licenseNum.toLowerCase().includes(query) ||
-        d.licenseCategory.toLowerCase().includes(query) ||
-        d.contact.includes(query)
+        nameVal.toLowerCase().includes(query) ||
+        licenseVal.toLowerCase().includes(query) ||
+        catVal.toLowerCase().includes(query) ||
+        contactVal.includes(query)
       );
     });
   }, [drivers, searchQuery]);
 
-  // ── Add Driver Submission ──────────────────────────────────────────────────
-  const handleAddDriver = (e) => {
+  // ── Reset Form Fields ──────────────────────────────────────────────────────
+  const resetForm = () => {
+    setEditingDriver(null);
+    setNewName('');
+    setNewLicenseNum('');
+    setNewCategory('Commercial');
+    setNewExpiryDate('');
+    setNewContact('');
+    setNewSafetyScore('');
+    setNewStatus('Available');
+    setFormError('');
+  };
+
+  // ── Open Modal for Create ──────────────────────────────────────────────────
+  const handleOpenCreateModal = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  // ── Open Modal for Edit ────────────────────────────────────────────────────
+  const handleOpenEditModal = (driver) => {
+    setEditingDriver(driver);
+    setNewName(driver.name);
+    setNewLicenseNum(driver.license_number);
+    setNewCategory(driver.license_category);
+    setNewExpiryDate(driver.license_expiry_date);
+    setNewContact(driver.contact_number);
+    setNewSafetyScore(String(driver.safety_score));
+    setNewStatus(driver.status);
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  // ── Form Submission Handler ────────────────────────────────────────────────
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    setSubmitting(true);
 
     // Field Validations
     if (
@@ -66,58 +124,95 @@ function Drivers() {
       !newLicenseNum.trim() ||
       !newExpiryDate ||
       !newContact.trim() ||
-      !newTripCompletion ||
       !newSafetyScore
     ) {
-      setFormError('All fields are required.');
+      setFormError('All fields marked with * are required.');
+      setSubmitting(false);
       return;
     }
 
-    const completion = Number(newTripCompletion);
     const safety = Number(newSafetyScore);
-
-    if (isNaN(completion) || completion < 0 || completion > 100) {
-      setFormError('Trip completion must be a percentage between 0 and 100.');
-      return;
-    }
-
     if (isNaN(safety) || safety < 0 || safety > 100) {
       setFormError('Safety score must be a percentage between 0 and 100.');
+      setSubmitting(false);
       return;
     }
 
-    // Build driver object
-    const createdDriver = {
-      id: `D0${drivers.length + 1}`,
+    const payload = {
       name: newName.trim(),
-      licenseNum: newLicenseNum.toUpperCase().trim(),
-      licenseCategory: newCategory,
-      expiryDate: newExpiryDate,
-      contact: newContact.trim(),
-      tripCompletion: completion,
-      safetyScore: safety,
+      license_number: newLicenseNum.toUpperCase().trim(),
+      license_category: newCategory,
+      license_expiry_date: newExpiryDate,
+      contact_number: newContact.trim(),
+      safety_score: safety,
       status: newStatus,
     };
 
-    // Update state
-    setDrivers([createdDriver, ...drivers]);
-
-    // Close and reset form fields
-    setIsModalOpen(false);
-    setNewName('');
-    setNewLicenseNum('');
-    setNewCategory('Commercial');
-    setNewExpiryDate('');
-    setNewContact('');
-    setNewTripCompletion('');
-    setNewSafetyScore('');
-    setNewStatus('Available');
+    try {
+      if (editingDriver) {
+        // Edit flow
+        const res = await updateDriver(editingDriver.id, payload);
+        if (res.success) {
+          await fetchDrivers();
+          setIsModalOpen(false);
+          resetForm();
+        } else {
+          setFormError(res.message || 'Failed to update driver profile.');
+        }
+      } else {
+        // Create flow
+        const res = await createDriver(payload);
+        if (res.success) {
+          await fetchDrivers();
+          setIsModalOpen(false);
+          resetForm();
+        } else {
+          setFormError(res.message || 'Failed to register driver.');
+        }
+      }
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors)) {
+        setFormError(err.errors.map((e) => e.message).join(' '));
+      } else {
+        setFormError(err.message || 'An error occurred while saving.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // ── Delete Driver Callback ─────────────────────────────────────────────────
-  const handleDeleteDriver = (id) => {
+  const handleDeleteDriver = async (id) => {
+    setActionError('');
+    setSuccessMessage('');
+
+    const driverToDelete = drivers.find((d) => d.id === id);
+    if (driverToDelete && driverToDelete.status === 'On Trip') {
+      setActionError('Cannot delete this driver because they are currently assigned to an active trip. Please complete or cancel the trip before deleting the driver.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (window.confirm('Are you sure you want to delete this driver from the registry?')) {
-      setDrivers(drivers.filter((d) => d.id !== id));
+      try {
+        const res = await deleteDriver(id);
+        if (res.success) {
+          setSuccessMessage('Driver profile deleted successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          await fetchDrivers();
+        } else {
+          setActionError(res.message || 'Failed to delete driver.');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch (err) {
+        const errMsg = err.message || '';
+        if (err.statusCode === 409 || errMsg.toLowerCase().includes('foreign key') || errMsg.toLowerCase().includes('constraint')) {
+          setActionError('Cannot delete this driver because they have associated trip records.');
+        } else {
+          setActionError(errMsg || 'An error occurred while deleting.');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
@@ -129,7 +224,7 @@ function Drivers() {
           <h1 className={styles.title}>Driver Management</h1>
           <p className={styles.subtitle}>Track driver licensing, compliance, and active rosters.</p>
         </div>
-        <button className={styles.addButton} onClick={() => setIsModalOpen(true)}>
+        <button className={styles.addButton} onClick={handleOpenCreateModal}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
@@ -161,21 +256,35 @@ function Drivers() {
         )}
       </section>
 
-      {/* ── Reusable Driver Table ────────────────────────────────────────────── */}
+      {/* ── Driver Table Panel ───────────────────────────────────────────────── */}
       <section className={styles.tablePanel} aria-label="Drivers listings">
         <div className={styles.panelHeader}>
           <h2 className={styles.panelTitle}>Drivers Roster</h2>
           <span className={styles.recordCounter}>{filteredDrivers.length} drivers on register</span>
         </div>
-        <DriverTable drivers={filteredDrivers} onDelete={handleDeleteDriver} />
+
+        {successMessage && <div className={styles.successAlert}>{successMessage}</div>}
+        {actionError && <div className={styles.errorAlert}>{actionError}</div>}
+
+        {loading ? (
+          <div className={styles.loadingSpinner}>Loading drivers...</div>
+        ) : error ? (
+          <div className={styles.errorAlert}>{error}</div>
+        ) : (
+          <DriverTable
+            drivers={filteredDrivers}
+            onEdit={handleOpenEditModal}
+            onDelete={handleDeleteDriver}
+          />
+        )}
       </section>
 
-      {/* ── Add Driver Modal Dialog ─────────────────────────────────────────── */}
+      {/* ── Add/Edit Driver Modal Dialog ────────────────────────────────────── */}
       {isModalOpen && (
         <div className={styles.modalOverlay} role="dialog" aria-modal="true">
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
-              <h3>Register New Driver</h3>
+              <h3>{editingDriver ? 'Edit Driver Details' : 'Register New Driver'}</h3>
               <button className={styles.closeButton} onClick={() => setIsModalOpen(false)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -184,7 +293,7 @@ function Drivers() {
               </button>
             </div>
 
-            <form className={styles.modalForm} onSubmit={handleAddDriver}>
+            <form className={styles.modalForm} onSubmit={handleFormSubmit}>
               {formError && <div className={styles.errorMessage}>{formError}</div>}
 
               <div className={styles.formRow}>
@@ -246,29 +355,13 @@ function Drivers() {
                   <input
                     id="modal-contact"
                     type="text"
-                    placeholder="e.g. +1 (555) 234-5678"
+                    placeholder="e.g. +91 98765 43210"
                     value={newContact}
                     onChange={(e) => setNewContact(e.target.value)}
                     required
                   />
                 </div>
 
-                <div className={styles.formGroup}>
-                  <label htmlFor="modal-trip-completion">Trip Completion % *</label>
-                  <input
-                    id="modal-trip-completion"
-                    type="number"
-                    min="0"
-                    max="100"
-                    placeholder="e.g. 98"
-                    value={newTripCompletion}
-                    onChange={(e) => setNewTripCompletion(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label htmlFor="modal-safety-score">Safety Score % *</label>
                   <input
@@ -282,28 +375,28 @@ function Drivers() {
                     required
                   />
                 </div>
+              </div>
 
-                <div className={styles.formGroup}>
-                  <label htmlFor="modal-status">Status *</label>
-                  <select
-                    id="modal-status"
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                  >
-                    <option value="Available">Available</option>
-                    <option value="On Trip">On Trip</option>
-                    <option value="Off Duty">Off Duty</option>
-                    <option value="Suspended">Suspended</option>
-                  </select>
-                </div>
+              <div className={styles.formGroup}>
+                <label htmlFor="modal-status">Status *</label>
+                <select
+                  id="modal-status"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                >
+                  <option value="Available">Available</option>
+                  <option value="On Trip">On Trip</option>
+                  <option value="Off Duty">Off Duty</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
               </div>
 
               <div className={styles.formActions}>
-                <button type="button" className={styles.modalCancel} onClick={() => setIsModalOpen(false)}>
+                <button type="button" className={styles.modalCancel} onClick={() => setIsModalOpen(false)} disabled={submitting}>
                   Cancel
                 </button>
-                <button type="submit" className={styles.modalSubmit}>
-                  Register Driver
+                <button type="submit" className={styles.modalSubmit} disabled={submitting}>
+                  {submitting ? 'Saving...' : editingDriver ? 'Update Details' : 'Register Driver'}
                 </button>
               </div>
             </form>

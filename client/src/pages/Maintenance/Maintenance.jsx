@@ -1,94 +1,241 @@
-import React, { useState } from 'react';
+/**
+ * pages/Maintenance/Maintenance.jsx
+ *
+ * Vehicle Maintenance page — fully integrated with backend.
+ * Supports Add, Edit, Delete, and status progression via REST APIs.
+ */
+
+import React, { useState, useEffect, useMemo } from 'react';
 import MaintenanceTable from './MaintenanceTable.jsx';
 import styles from './Maintenance.module.css';
+import {
+  getAllMaintenance,
+  createMaintenance,
+  updateMaintenance,
+  deleteMaintenance,
+} from '../../services/maintenanceApi';
+import { getAllVehicles } from '../../services/vehicleApi';
 
-// Initial Dummy data for Maintenance Logs
-const INITIAL_LOGS = [
-  { id: 'MNT-001', vehicle: 'MH-12-GQ-4567', issue: 'Engine oil replacement & filter check', type: 'Preventive', startDate: '2026-07-10', expectedCompletion: '2026-07-10', status: 'Completed', cost: 4200 },
-  { id: 'MNT-002', vehicle: 'DL-01-AP-9012', issue: 'Clutch plate slippage and gear stick friction', type: 'Breakdown', startDate: '2026-07-11', expectedCompletion: '2026-07-13', status: 'In Progress', cost: 12500 },
-  { id: 'MNT-003', vehicle: 'KA-51-MB-3456', issue: 'Suspension squeaking & bush replacement', type: 'Breakdown', startDate: '2026-07-12', expectedCompletion: '2026-07-14', status: 'Scheduled', cost: 6800 },
-  { id: 'MNT-004', vehicle: 'TS-09-UB-8877', issue: 'Rear tyre rotation and wheel alignment', type: 'Preventive', startDate: '2026-07-09', expectedCompletion: '2026-07-09', status: 'Completed', cost: 3200 },
-  { id: 'MNT-005', vehicle: 'TN-07-CS-1122', issue: 'AC cooling issue - condenser cleaning', type: 'Inspection', startDate: '2026-07-12', expectedCompletion: '2026-07-12', status: 'In Progress', cost: 1800 },
-  { id: 'MNT-006', vehicle: 'MH-12-GQ-4567', issue: 'Annual state fitness certificate check', type: 'Inspection', startDate: '2026-07-15', expectedCompletion: '2026-07-16', status: 'Scheduled', cost: 2500 },
+const SERVICE_TYPES = [
+  'Preventive',
+  'Breakdown',
+  'Inspection',
+  'Tire Change',
+  'Electrical',
+  'Body Work',
+  'Oil Change',
+  'Other',
 ];
 
-const VEHICLES = ['MH-12-GQ-4567', 'DL-01-AP-9012', 'KA-51-MB-3456', 'TS-09-UB-8877', 'TN-07-CS-1122'];
-const SERVICE_TYPES = ['Preventive', 'Breakdown', 'Inspection', 'Tire Change', 'Electrical', 'Body Work'];
-
 function Maintenance() {
-  const [logs, setLogs] = useState(INITIAL_LOGS);
-  
-  // Search & Filter State
+  // ── Data States ────────────────────────────────────────────────────────────
+  const [logs, setLogs] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  // ── Filter State ───────────────────────────────────────────────────────────
   const [searchVehicle, setSearchVehicle] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  // Modal State
+  // ── Modal State ────────────────────────────────────────────────────────────
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingLog, setEditingLog] = useState(null);
 
-  // Form Fields State
-  const [formVehicle, setFormVehicle] = useState(VEHICLES[0]);
-  const [formIssue, setFormIssue] = useState('');
-  const [formType, setFormType] = useState(SERVICE_TYPES[0]);
-  const [formStartDate, setFormStartDate] = useState('');
-  const [formExpectedCompletion, setFormExpectedCompletion] = useState('');
-  const [formStatus, setFormStatus] = useState('Scheduled');
-  const [formCost, setFormCost] = useState(2500);
+  // ── Form Fields ────────────────────────────────────────────────────────────
+  const [formVehicleId, setFormVehicleId] = useState('');
+  const [formServiceType, setFormServiceType] = useState(SERVICE_TYPES[0]);
+  const [formDescription, setFormDescription] = useState('');
+  const [formCost, setFormCost] = useState('');
+  const [formServiceDate, setFormServiceDate] = useState('');
+  const [formStatus, setFormStatus] = useState('Active');
+  const [formError, setFormError] = useState('');
 
-  // Add maintenance log handler
-  const handleAddMaintenance = (e) => {
+  // ── Fetch All Data ─────────────────────────────────────────────────────────
+  const fetchAllData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const [mainRes, vehiclesRes] = await Promise.all([
+        getAllMaintenance(),
+        getAllVehicles(),
+      ]);
+      if (mainRes.success) setLogs(mainRes.data);
+      if (vehiclesRes.success) setVehicles(vehiclesRes.data);
+      if (!mainRes.success || !vehiclesRes.success) {
+        setError('Failed to load data from the server.');
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred while loading data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAllData();
+  }, []);
+
+  // ── Reset form ─────────────────────────────────────────────────────────────
+  const resetForm = () => {
+    setEditingLog(null);
+    setFormVehicleId(vehicles.length > 0 ? String(vehicles[0].id) : '');
+    setFormServiceType(SERVICE_TYPES[0]);
+    setFormDescription('');
+    setFormCost('');
+    setFormServiceDate('');
+    setFormStatus('Active');
+    setFormError('');
+  };
+
+  // ── Open Create Modal ──────────────────────────────────────────────────────
+  const handleOpenCreate = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  // ── Open Edit Modal ────────────────────────────────────────────────────────
+  const handleOpenEdit = (log) => {
+    setEditingLog(log);
+    setFormVehicleId(String(log.vehicle_id));
+    setFormServiceType(log.service_type);
+    setFormDescription(log.description || '');
+    setFormCost(String(log.cost));
+    setFormServiceDate(log.start_date ? log.start_date.slice(0, 10) : '');
+    setFormStatus(log.maintenance_status);
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  // ── Form Submit ────────────────────────────────────────────────────────────
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!formIssue) {
-      alert('Please fill out the issue description');
+    setFormError('');
+    setSubmitting(true);
+
+    if (!formVehicleId || !formServiceType || !formCost || !formServiceDate) {
+      setFormError('All required fields must be filled in.');
+      setSubmitting(false);
       return;
     }
 
-    const newLog = {
-      id: `MNT-${Math.floor(100 + Math.random() * 900)}`,
-      vehicle: formVehicle,
-      issue: formIssue.trim(),
-      type: formType,
-      startDate: formStartDate || new Date().toISOString().slice(0, 10),
-      expectedCompletion: formExpectedCompletion,
+    const cost = Number(formCost);
+    if (isNaN(cost) || cost <= 0) {
+      setFormError('Cost must be a number greater than 0.');
+      setSubmitting(false);
+      return;
+    }
+
+    const payload = {
+      vehicle_id: parseInt(formVehicleId, 10),
+      service_type: formServiceType,
+      description: formDescription.trim() || null,
+      cost,
+      service_date: formServiceDate,
       status: formStatus,
-      cost: Number(formCost) || 0,
     };
 
-    setLogs([newLog, ...logs]);
-    setIsModalOpen(false);
-
-    // Reset Form
-    setFormIssue('');
-    setFormStartDate('');
-    setFormExpectedCompletion('');
-    setFormStatus('Scheduled');
-    setFormCost(2500);
-  };
-
-  // Inline table action handlers
-  const handleUpdateStatus = (logId) => {
-    setLogs(prev => prev.map(log => {
-      if (log.id === logId) {
-        let nextStatus = 'Scheduled';
-        if (log.status === 'Scheduled') nextStatus = 'In Progress';
-        else if (log.status === 'In Progress') nextStatus = 'Completed';
-        return { ...log, status: nextStatus };
+    try {
+      if (editingLog) {
+        const res = await updateMaintenance(editingLog.id, payload);
+        if (res.success) {
+          setSuccessMessage('Maintenance record updated successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          setIsModalOpen(false);
+          resetForm();
+          await fetchAllData();
+        } else {
+          setFormError(res.message || 'Failed to update maintenance record.');
+        }
+      } else {
+        const res = await createMaintenance(payload);
+        if (res.success) {
+          setSuccessMessage('Maintenance record created successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          setIsModalOpen(false);
+          resetForm();
+          await fetchAllData();
+        } else {
+          setFormError(res.message || 'Failed to create maintenance record.');
+        }
       }
-      return log;
-    }));
-  };
-
-  const handleDeleteLog = (logId) => {
-    if (confirm('Are you sure you want to delete this maintenance record?')) {
-      setLogs(prev => prev.filter(log => log.id !== logId));
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors)) {
+        setFormError(err.errors.map((e) => e.message).join(' '));
+      } else {
+        setFormError(err.message || 'An error occurred while saving.');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Filter logs
-  const filteredLogs = logs.filter((log) => {
-    const matchesSearch = log.vehicle.toLowerCase().includes(searchVehicle.toLowerCase());
-    const matchesStatus = statusFilter === 'All' || log.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // ── Mark as Completed ──────────────────────────────────────────────────────
+  const handleUpdateStatus = async (log) => {
+    setActionError('');
+    setSuccessMessage('');
+    if (log.maintenance_status === 'Completed') return;
+
+    try {
+      const res = await updateMaintenance(log.id, { status: 'Completed' });
+      if (res.success) {
+        setSuccessMessage('Maintenance marked as Completed. Vehicle is now Available.');
+        setTimeout(() => setSuccessMessage(''), 5000);
+        await fetchAllData();
+      } else {
+        setActionError(res.message || 'Failed to update status.');
+      }
+    } catch (err) {
+      setActionError(err.message || 'An error occurred while updating status.');
+    }
+  };
+
+  // ── Delete Record ──────────────────────────────────────────────────────────
+  const handleDeleteLog = async (id) => {
+    setActionError('');
+    setSuccessMessage('');
+
+    if (window.confirm('Are you sure you want to delete this maintenance record?')) {
+      try {
+        const res = await deleteMaintenance(id);
+        if (res.success) {
+          setSuccessMessage('Maintenance record deleted successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          await fetchAllData();
+        } else {
+          setActionError(res.message || 'Failed to delete maintenance record.');
+        }
+      } catch (err) {
+        const errMsg = err.message || '';
+        if (
+          err.statusCode === 409 ||
+          errMsg.toLowerCase().includes('foreign key') ||
+          errMsg.toLowerCase().includes('constraint')
+        ) {
+          setActionError(
+            'Cannot delete this maintenance record because it is associated with existing vehicle records.'
+          );
+        } else {
+          setActionError(errMsg || 'An error occurred while deleting.');
+        }
+      }
+    }
+  };
+
+  // ── Filter Logic ───────────────────────────────────────────────────────────
+  const filteredLogs = useMemo(() => {
+    return logs.filter((log) => {
+      const vehicle = vehicles.find((v) => v.id === log.vehicle_id);
+      const regVal = vehicle ? vehicle.registration_number : '';
+      const matchesSearch = regVal.toLowerCase().includes(searchVehicle.toLowerCase());
+      const matchesStatus =
+        statusFilter === 'All' || log.maintenance_status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [logs, vehicles, searchVehicle, statusFilter]);
 
   return (
     <div className={styles.container}>
@@ -96,21 +243,32 @@ function Maintenance() {
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Vehicle Maintenance</h1>
-          <p className={styles.subtitle}>Log incident reports, schedule services, and monitor repair spends</p>
+          <p className={styles.subtitle}>
+            Log incident reports, schedule services, and monitor repair spends
+          </p>
         </div>
       </div>
 
       {/* ── Top Controls Section ── */}
       <div className={styles.controlsBar}>
         <div className={styles.filtersGroup}>
-          {/* Search Vehicle */}
+          {/* Search */}
           <div className={styles.inputWrapper}>
-            <svg className={styles.searchIcon} viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/>
+            <svg
+              className={styles.searchIcon}
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.3-4.3" />
             </svg>
             <input
               type="text"
-              placeholder="Search Vehicle ID..."
+              placeholder="Search by Vehicle Registration..."
               value={searchVehicle}
               onChange={(e) => setSearchVehicle(e.target.value)}
               className={styles.searchInput}
@@ -124,125 +282,154 @@ function Maintenance() {
             className={styles.filterSelect}
           >
             <option value="All">All Statuses</option>
-            <option value="Scheduled">Scheduled</option>
-            <option value="In Progress">In Progress</option>
+            <option value="Active">Active</option>
             <option value="Completed">Completed</option>
           </select>
         </div>
 
         {/* Add Maintenance Button */}
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className={styles.addBtn}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M12 5v14M5 12h14"/>
+        <button onClick={handleOpenCreate} className={styles.addBtn}>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path d="M12 5v14M5 12h14" />
           </svg>
           Add Maintenance
         </button>
       </div>
 
-      {/* ── Table Component ── */}
-      <MaintenanceTable
-        logs={filteredLogs}
-        onUpdateStatus={handleUpdateStatus}
-        onDeleteLog={handleDeleteLog}
-      />
+      {/* ── Action Feedback Banners ── */}
+      {successMessage && <div className={styles.successAlert}>{successMessage}</div>}
+      {actionError && <div className={styles.errorAlert}>{actionError}</div>}
 
-      {/* ── Add Maintenance Modal Form ── */}
+      {/* ── Table Component ── */}
+      {loading ? (
+        <div className={styles.loadingSpinner}>Loading maintenance records...</div>
+      ) : error ? (
+        <div className={styles.errorAlert}>{error}</div>
+      ) : (
+        <MaintenanceTable
+          logs={filteredLogs}
+          vehicles={vehicles}
+          onEdit={handleOpenEdit}
+          onUpdateStatus={handleUpdateStatus}
+          onDeleteLog={handleDeleteLog}
+        />
+      )}
+
+      {/* ── Add / Edit Maintenance Modal ── */}
       {isModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
-              <h3>Add New Maintenance Ticket</h3>
+              <h3>{editingLog ? 'Edit Maintenance Record' : 'Add New Maintenance Ticket'}</h3>
               <button onClick={() => setIsModalOpen(false)} className={styles.modalCloseBtn}>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 6L6 18M6 6l12 12"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            <form onSubmit={handleAddMaintenance} className={styles.modalForm}>
+            <form onSubmit={handleFormSubmit} className={styles.modalForm}>
+              {formError && <div className={styles.errorMessage}>{formError}</div>}
+
               <div className={styles.formGrid}>
+                {/* Vehicle */}
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Vehicle ID</label>
+                  <label className={styles.formLabel}>Vehicle *</label>
                   <select
-                    value={formVehicle}
-                    onChange={(e) => setFormVehicle(e.target.value)}
+                    value={formVehicleId}
+                    onChange={(e) => setFormVehicleId(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
-                    {VEHICLES.map(v => (
-                      <option key={v} value={v}>{v}</option>
+                    <option value="">-- Select Vehicle --</option>
+                    {vehicles.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.registration_number} — {v.vehicle_name} ({v.status})
+                      </option>
                     ))}
                   </select>
                 </div>
 
+                {/* Service Type */}
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Maintenance Type</label>
+                  <label className={styles.formLabel}>Service Type *</label>
                   <select
-                    value={formType}
-                    onChange={(e) => setFormType(e.target.value)}
+                    value={formServiceType}
+                    onChange={(e) => setFormServiceType(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
-                    {SERVICE_TYPES.map(t => (
-                      <option key={t} value={t}>{t}</option>
+                    {SERVICE_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
                     ))}
                   </select>
                 </div>
 
+                {/* Service Date */}
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Start Date</label>
+                  <label className={styles.formLabel}>Service Date *</label>
                   <input
                     type="date"
-                    value={formStartDate}
-                    onChange={(e) => setFormStartDate(e.target.value)}
+                    value={formServiceDate}
+                    onChange={(e) => setFormServiceDate(e.target.value)}
                     className={styles.formInput}
+                    required
                   />
                 </div>
 
+                {/* Cost */}
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Expected Completion</label>
-                  <input
-                    type="date"
-                    value={formExpectedCompletion}
-                    onChange={(e) => setFormExpectedCompletion(e.target.value)}
-                    className={styles.formInput}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Maintenance Cost (₹)</label>
+                  <label className={styles.formLabel}>Maintenance Cost (₹) *</label>
                   <input
                     type="number"
                     value={formCost}
                     onChange={(e) => setFormCost(e.target.value)}
-                    min="0"
+                    min="1"
+                    placeholder="e.g. 4500"
                     className={styles.formInput}
+                    required
                   />
                 </div>
 
+                {/* Status */}
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Initial Status</label>
+                  <label className={styles.formLabel}>Status *</label>
                   <select
                     value={formStatus}
                     onChange={(e) => setFormStatus(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
-                    <option value="Scheduled">Scheduled</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Completed">Completed</option>
+                    <option value="Active">Active (Vehicle → In Shop)</option>
+                    <option value="Completed">Completed (Vehicle → Available)</option>
                   </select>
                 </div>
               </div>
 
+              {/* Description — full width */}
               <div className={styles.formGroup} style={{ marginTop: '1rem' }}>
-                <label className={styles.formLabel}>Issue Description *</label>
+                <label className={styles.formLabel}>Description / Remarks</label>
                 <textarea
-                  required
                   rows="3"
-                  placeholder="Describe the issue or inspection items..."
-                  value={formIssue}
-                  onChange={(e) => setFormIssue(e.target.value)}
+                  placeholder="Describe the issue or service items..."
+                  value={formDescription}
+                  onChange={(e) => setFormDescription(e.target.value)}
                   className={styles.formInput}
                   style={{ resize: 'none' }}
                 />
@@ -253,14 +440,20 @@ function Maintenance() {
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className={styles.formBtnSecondary}
+                  disabled={submitting}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className={styles.formBtnPrimary}
+                  disabled={submitting}
                 >
-                  Create Ticket
+                  {submitting
+                    ? 'Saving...'
+                    : editingLog
+                    ? 'Save Changes'
+                    : 'Create Ticket'}
                 </button>
               </div>
             </form>

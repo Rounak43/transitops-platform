@@ -36,7 +36,7 @@ const app = express();
 
 // CORS — allow requests from the React dev server (and production origin)
 app.use(cors({
-  origin:      config.clientOrigin,
+  origin:      "http://localhost:5173",
   methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   credentials: true,
 }));

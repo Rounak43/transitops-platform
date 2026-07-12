@@ -3,14 +3,10 @@ import styles from './Maintenance.module.css';
 
 function MaintenanceStatusBadge({ status }) {
   const normalizedStatus = (status || '').toLowerCase();
-  
+
   let badgeClass = '';
   switch (normalizedStatus) {
-    case 'scheduled':
-      badgeClass = styles.badgeScheduled;
-      break;
-    case 'in progress':
-    case 'in_progress':
+    case 'active':
       badgeClass = styles.badgeInProgress;
       break;
     case 'completed':

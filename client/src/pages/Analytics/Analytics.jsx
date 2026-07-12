@@ -4,13 +4,7 @@ import AnalyticsChartPlaceholder from './AnalyticsChartPlaceholder.jsx';
 import styles from './Analytics.module.css';
 
 // Initial Dummy Data for Recent Performance
-const RECENT_PERFORMANCE = [
-  { vehicle: 'MH-12-GQ-4567', route: 'Route 12', trips: 12, distance: 1800, fuelUsed: 212, avgDelay: 2.5, rating: 'Excellent' },
-  { vehicle: 'DL-01-AP-9012', route: 'Route 4B', trips: 8, distance: 1680, fuelUsed: 215, avgDelay: 5.8, rating: 'Good' },
-  { vehicle: 'KA-51-MB-3456', route: 'Route 8A', trips: 14, distance: 4900, fuelUsed: 532, avgDelay: 1.8, rating: 'Excellent' },
-  { vehicle: 'TS-09-UB-8877', route: 'Route 9', trips: 10, distance: 7200, fuelUsed: 888, avgDelay: 4.2, rating: 'Good' },
-  { vehicle: 'TN-07-CS-1122', route: 'Route 3', trips: 6, distance: 2400, fuelUsed: 272, avgDelay: 6.5, rating: 'Fair' },
-];
+const RECENT_PERFORMANCE = [];
 
 function Analytics() {
   const [performanceLogs, setPerformanceLogs] = useState(RECENT_PERFORMANCE);

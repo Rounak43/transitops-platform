@@ -1,27 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import TripTable from './TripTable.jsx';
 import styles from './Trips.module.css';
-
-// Initial Dummy Data
-const INITIAL_TRIPS = [
-  { id: 'TRIP-2001', vehicle: 'MH-12-GQ-4567', driver: 'Rajesh Kumar', source: 'Mumbai', destination: 'Pune', cargoWeight: 1200, distance: 150, status: 'Dispatched', dispatchDate: '2026-07-12' },
-  { id: 'TRIP-2002', vehicle: 'DL-01-AP-9012', driver: 'Sandeep Singh', source: 'Delhi', destination: 'Bengaluru', cargoWeight: 3500, distance: 2100, status: 'Draft', dispatchDate: '2026-07-15' },
-  { id: 'TRIP-2003', vehicle: 'KA-51-MB-3456', driver: 'Anwar Ali', source: 'Bengaluru', destination: 'Chennai', cargoWeight: 800, distance: 350, status: 'Completed', dispatchDate: '2026-07-10' },
-  { id: 'TRIP-2004', vehicle: 'TS-09-UB-8877', driver: 'Karthik Rao', source: 'Hyderabad', destination: 'Mumbai', cargoWeight: 2200, distance: 720, status: 'Dispatched', dispatchDate: '2026-07-12' },
-  { id: 'TRIP-2005', vehicle: 'MH-12-GQ-4567', driver: 'Rajesh Kumar', source: 'Pune', destination: 'Hyderabad', cargoWeight: 1500, distance: 560, status: 'Completed', dispatchDate: '2026-07-08' },
-  { id: 'TRIP-2006', vehicle: 'DL-01-AP-9012', driver: 'Sandeep Singh', source: 'Delhi', destination: 'Mumbai', cargoWeight: 3100, distance: 1400, status: 'Cancelled', dispatchDate: '2026-07-11' },
-];
+import {
+  getAllTrips,
+  createTrip,
+  updateTrip,
+  deleteTrip
+} from '../../services/tripApi';
+import { getAllVehicles } from '../../services/vehicleApi';
+import { getAllDrivers } from '../../services/driverApi';
 
 const SOURCES = ['All Sources', 'Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune'];
 const DESTINATIONS = ['All Destinations', 'Pune', 'Bengaluru', 'Chennai', 'Mumbai', 'Hyderabad'];
 const STATUSES = ['All Statuses', 'Draft', 'Dispatched', 'Completed', 'Cancelled'];
 
-const VEHICLES = ['MH-12-GQ-4567', 'DL-01-AP-9012', 'KA-51-MB-3456', 'TS-09-UB-8877', 'TN-07-CS-1122'];
-const DRIVERS = ['Rajesh Kumar', 'Sandeep Singh', 'Anwar Ali', 'Karthik Rao', 'Vikram Rathore'];
-
 function Trips() {
-  const [trips, setTrips] = useState(INITIAL_TRIPS);
-  
+  // ── Database & UI States ───────────────────────────────────────────────────
+  const [trips, setTrips] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [drivers, setDrivers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [actionError, setActionError] = useState('');
+
   // Filters
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('All Sources');
@@ -30,85 +33,227 @@ function Trips() {
   
   // Modal toggle
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTrip, setEditingTrip] = useState(null);
 
   // Form Fields State
-  const [newTripId, setNewTripId] = useState('');
-  const [newVehicle, setNewVehicle] = useState(VEHICLES[0]);
-  const [newDriver, setNewDriver] = useState(DRIVERS[0]);
+  const [selectedVehicleId, setSelectedVehicleId] = useState('');
+  const [selectedDriverId, setSelectedDriverId] = useState('');
   const [newSource, setNewSource] = useState('Mumbai');
   const [newDestination, setNewDestination] = useState('Pune');
   const [newCargoWeight, setNewCargoWeight] = useState(1500);
   const [newDistance, setNewDistance] = useState(150);
   const [newStatus, setNewStatus] = useState('Draft');
-  const [newDispatchDate, setNewDispatchDate] = useState('');
+  const [formError, setFormError] = useState('');
 
-  // Handle adding a trip
-  const handleAddTripSubmit = (e) => {
+  // ── Load Roster Data from Backend ──────────────────────────────────────────
+  const fetchAllData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const [tripsRes, vehiclesRes, driversRes] = await Promise.all([
+        getAllTrips(),
+        getAllVehicles(),
+        getAllDrivers()
+      ]);
+
+      if (tripsRes.success) setTrips(tripsRes.data);
+      if (vehiclesRes.success) setVehicles(vehiclesRes.data);
+      if (driversRes.success) setDrivers(driversRes.data);
+
+      if (!tripsRes.success || !vehiclesRes.success || !driversRes.success) {
+        setError('Failed to sync all parameters with backend services.');
+      }
+    } catch (err) {
+      setError(err.message || 'An error occurred while loading data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAllData();
+  }, []);
+
+  // ── Reset Form Fields Helper ───────────────────────────────────────────────
+  const resetForm = () => {
+    setEditingTrip(null);
+    setSelectedVehicleId(vehicles.length > 0 ? String(vehicles[0].id) : '');
+    setSelectedDriverId(drivers.length > 0 ? String(drivers[0].id) : '');
+    setNewSource('Mumbai');
+    setNewDestination('Pune');
+    setNewCargoWeight(1500);
+    setNewDistance(150);
+    setNewStatus('Draft');
+    setFormError('');
+  };
+
+  // ── Open Modal for Create ──────────────────────────────────────────────────
+  const handleOpenCreateModal = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  // ── Open Modal for Edit ────────────────────────────────────────────────────
+  const handleOpenEditModal = (trip) => {
+    setEditingTrip(trip);
+    setSelectedVehicleId(String(trip.vehicle_id));
+    setSelectedDriverId(String(trip.driver_id));
+    setNewSource(trip.source);
+    setNewDestination(trip.destination);
+    setNewCargoWeight(trip.cargo_weight);
+    setNewDistance(trip.planned_distance);
+    setNewStatus(trip.trip_status);
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  // ── Handle adding or updating a trip ───────────────────────────────────────
+  const handleAddTripSubmit = async (e) => {
     e.preventDefault();
-    if (!newTripId) {
-      alert('Please fill out Trip ID');
+    setFormError('');
+    setSubmitting(true);
+
+    if (!selectedVehicleId || !selectedDriverId || !newSource || !newDestination) {
+      setFormError('All asterisked fields are required.');
+      setSubmitting(false);
       return;
     }
 
-    const newTrip = {
-      id: newTripId.toUpperCase().trim(),
-      vehicle: newVehicle,
-      driver: newDriver,
+    const payload = {
+      vehicle_id: parseInt(selectedVehicleId, 10),
+      driver_id: parseInt(selectedDriverId, 10),
       source: newSource,
       destination: newDestination,
-      cargoWeight: Number(newCargoWeight),
-      distance: Number(newDistance),
-      status: newStatus,
-      dispatchDate: newDispatchDate || new Date().toISOString().slice(0, 10),
+      cargo_weight: Number(newCargoWeight),
+      planned_distance: Number(newDistance),
+      trip_status: newStatus
     };
 
-    setTrips([newTrip, ...trips]);
-    setIsModalOpen(false);
-
-    // Reset Form Fields
-    setNewTripId('');
-    setNewCargoWeight(1500);
-    setNewDistance(150);
-    setNewDispatchDate('');
-    setNewStatus('Draft');
-  };
-
-  // Actions inside table
-  const handleUpdateStatus = (tripId) => {
-    setTrips(prevTrips =>
-      prevTrips.map(trip => {
-        if (trip.id === tripId) {
-          let nextStatus = 'Draft';
-          if (trip.status === 'Draft') nextStatus = 'Dispatched';
-          else if (trip.status === 'Dispatched') nextStatus = 'Completed';
-          return { ...trip, status: nextStatus };
+    try {
+      if (editingTrip) {
+        // Edit flow
+        const res = await updateTrip(editingTrip.id, payload);
+        if (res.success) {
+          setSuccessMessage('Trip details updated successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          setIsModalOpen(false);
+          resetForm();
+          await fetchAllData();
+        } else {
+          setFormError(res.message || 'Failed to update trip.');
         }
-        return trip;
-      })
-    );
+      } else {
+        // Create flow
+        const res = await createTrip(payload);
+        if (res.success) {
+          setSuccessMessage('Trip scheduled and dispatched successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          setIsModalOpen(false);
+          resetForm();
+          await fetchAllData();
+        } else {
+          setFormError(res.message || 'Failed to dispatch trip.');
+        }
+      }
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors)) {
+        setFormError(err.errors.map((e) => e.message).join(' '));
+      } else {
+        setFormError(err.message || 'An error occurred while saving the trip.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleCancelTrip = (tripId) => {
-    setTrips(prevTrips =>
-      prevTrips.map(trip =>
-        trip.id === tripId ? { ...trip, status: 'Cancelled' } : trip
-      )
-    );
+  // ── Progress Status Progression (Draft -> Dispatched -> Completed) ────────
+  const handleUpdateStatus = async (trip) => {
+    setActionError('');
+    setSuccessMessage('');
+
+    let nextStatus = 'Draft';
+    if (trip.trip_status === 'Draft') nextStatus = 'Dispatched';
+    else if (trip.trip_status === 'Dispatched') nextStatus = 'Completed';
+    else return;
+
+    try {
+      const res = await updateTrip(trip.id, { trip_status: nextStatus });
+      if (res.success) {
+        setSuccessMessage(`Trip status advanced to '${nextStatus}'.`);
+        setTimeout(() => setSuccessMessage(''), 5000);
+        await fetchAllData();
+      } else {
+        setActionError(res.message || 'Failed to progress trip status.');
+      }
+    } catch (err) {
+      setActionError(err.message || 'An error occurred while progressing status.');
+    }
   };
 
-  // Filter Logic
-  const filteredTrips = trips.filter(trip => {
-    const matchesSearch = 
-      trip.id.toLowerCase().includes(search.toLowerCase()) ||
-      trip.driver.toLowerCase().includes(search.toLowerCase()) ||
-      trip.vehicle.toLowerCase().includes(search.toLowerCase());
-      
-    const matchesSource = sourceFilter === 'All Sources' || trip.source === sourceFilter;
-    const matchesDest = destFilter === 'All Destinations' || trip.destination === destFilter;
-    const matchesStatus = statusFilter === 'All Statuses' || trip.status === statusFilter;
+  // ── Cancel Trip Action ─────────────────────────────────────────────────────
+  const handleCancelTrip = async (tripId) => {
+    setActionError('');
+    setSuccessMessage('');
 
-    return matchesSearch && matchesSource && matchesDest && matchesStatus;
-  });
+    if (window.confirm('Are you sure you want to cancel this trip?')) {
+      try {
+        const res = await updateTrip(tripId, { trip_status: 'Cancelled' });
+        if (res.success) {
+          setSuccessMessage('Trip status updated to Cancelled.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          await fetchAllData();
+        } else {
+          setActionError(res.message || 'Failed to cancel trip.');
+        }
+      } catch (err) {
+        setActionError(err.message || 'An error occurred while cancelling trip.');
+      }
+    }
+  };
+
+  // ── Delete Trip Action ─────────────────────────────────────────────────────
+  const handleDeleteTrip = async (tripId) => {
+    setActionError('');
+    setSuccessMessage('');
+
+    if (window.confirm('Are you sure you want to delete this trip registry log?')) {
+      try {
+        const res = await deleteTrip(tripId);
+        if (res.success) {
+          setSuccessMessage('Trip record deleted successfully.');
+          setTimeout(() => setSuccessMessage(''), 5000);
+          await fetchAllData();
+        } else {
+          setActionError(res.message || 'Failed to delete trip.');
+        }
+      } catch (err) {
+        setActionError(err.message || 'An error occurred while deleting trip.');
+      }
+    }
+  };
+
+  // ── Filter Logic ───────────────────────────────────────────────────────────
+  const filteredTrips = useMemo(() => {
+    return trips.filter(trip => {
+      const vehicle = vehicles.find(v => v.id === trip.vehicle_id);
+      const driver = drivers.find(d => d.id === trip.driver_id);
+
+      const regVal = vehicle ? vehicle.registration_number : '';
+      const driverVal = driver ? driver.name : '';
+      const idVal = String(trip.id || '');
+
+      const matchesSearch = 
+        idVal.toLowerCase().includes(search.toLowerCase()) ||
+        driverVal.toLowerCase().includes(search.toLowerCase()) ||
+        regVal.toLowerCase().includes(search.toLowerCase());
+        
+      const matchesSource = sourceFilter === 'All Sources' || trip.source === sourceFilter;
+      const matchesDest = destFilter === 'All Destinations' || trip.destination === destFilter;
+      const matchesStatus = statusFilter === 'All Statuses' || trip.trip_status === statusFilter;
+
+      return matchesSearch && matchesSource && matchesDest && matchesStatus;
+    });
+  }, [trips, vehicles, drivers, search, sourceFilter, destFilter, statusFilter]);
 
   return (
     <div className={styles.container}>
@@ -173,7 +318,7 @@ function Trips() {
 
         {/* Add Trip Button */}
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenCreateModal}
           className={styles.addBtn}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -183,19 +328,32 @@ function Trips() {
         </button>
       </div>
 
-      {/* ── Trips Table Reusable Component ── */}
-      <TripTable 
-        trips={filteredTrips} 
-        onUpdateStatus={handleUpdateStatus}
-        onCancelTrip={handleCancelTrip}
-      />
+      {successMessage && <div className={styles.successAlert}>{successMessage}</div>}
+      {actionError && <div className={styles.errorAlert}>{actionError}</div>}
 
-      {/* ── Add Trip Modal ── */}
+      {/* ── Trips Table Reusable Component ── */}
+      {loading ? (
+        <div className={styles.loadingSpinner}>Loading trips data...</div>
+      ) : error ? (
+        <div className={styles.errorAlert}>{error}</div>
+      ) : (
+        <TripTable 
+          trips={filteredTrips} 
+          vehicles={vehicles}
+          drivers={drivers}
+          onUpdateStatus={handleUpdateStatus}
+          onEdit={handleOpenEditModal}
+          onCancelTrip={handleCancelTrip}
+          onDelete={handleDeleteTrip}
+        />
+      )}
+
+      {/* ── Add/Edit Trip Form Modal ── */}
       {isModalOpen && (
         <div className={styles.modalBackdrop}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
-              <h3>Create & Schedule New Trip</h3>
+              <h3>{editingTrip ? 'Edit Trip Scheduling' : 'Create & Schedule New Trip'}</h3>
               <button onClick={() => setIsModalOpen(false)} className={styles.modalCloseBtn}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6L6 18M6 6l12 12"/>
@@ -204,51 +362,50 @@ function Trips() {
             </div>
 
             <form onSubmit={handleAddTripSubmit} className={styles.modalForm}>
+              {formError && <div className={styles.errorMessage}>{formError}</div>}
+
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Trip ID / Code *</label>
-                  <input
-                    type="text"
+                  <label className={styles.formLabel}>Vehicle *</label>
+                  <select
+                    value={selectedVehicleId}
+                    onChange={(e) => setSelectedVehicleId(e.target.value)}
+                    className={styles.formSelect}
                     required
-                    placeholder="e.g. TRIP-2007"
-                    value={newTripId}
-                    onChange={(e) => setNewTripId(e.target.value)}
-                    className={styles.formInput}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Vehicle</label>
-                  <select
-                    value={newVehicle}
-                    onChange={(e) => setNewVehicle(e.target.value)}
-                    className={styles.formSelect}
                   >
-                    {VEHICLES.map(v => (
-                      <option key={v} value={v}>{v}</option>
+                    <option value="">-- Select Vehicle --</option>
+                    {vehicles.map(v => (
+                      <option key={v.id} value={v.id}>
+                        {v.registration_number} - {v.vehicle_name} ({v.status})
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Driver</label>
+                  <label className={styles.formLabel}>Driver *</label>
                   <select
-                    value={newDriver}
-                    onChange={(e) => setNewDriver(e.target.value)}
+                    value={selectedDriverId}
+                    onChange={(e) => setSelectedDriverId(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
-                    {DRIVERS.map(d => (
-                      <option key={d} value={d}>{d}</option>
+                    <option value="">-- Select Driver --</option>
+                    {drivers.map(d => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} - {d.license_number} ({d.status})
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Source City</label>
+                  <label className={styles.formLabel}>Source City *</label>
                   <select
                     value={newSource}
                     onChange={(e) => setNewSource(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
                     {SOURCES.filter(s => s !== 'All Sources').map(s => (
                       <option key={s} value={s}>{s}</option>
@@ -257,11 +414,12 @@ function Trips() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Destination City</label>
+                  <label className={styles.formLabel}>Destination City *</label>
                   <select
                     value={newDestination}
                     onChange={(e) => setNewDestination(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
                     {DESTINATIONS.filter(d => d !== 'All Destinations').map(d => (
                       <option key={d} value={d}>{d}</option>
@@ -270,46 +428,41 @@ function Trips() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Cargo Weight (kg)</label>
+                  <label className={styles.formLabel}>Cargo Weight (kg) *</label>
                   <input
                     type="number"
                     value={newCargoWeight}
                     onChange={(e) => setNewCargoWeight(e.target.value)}
                     min="1"
                     className={styles.formInput}
+                    required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Distance (km)</label>
+                  <label className={styles.formLabel}>Distance (km) *</label>
                   <input
                     type="number"
                     value={newDistance}
                     onChange={(e) => setNewDistance(e.target.value)}
                     min="1"
                     className={styles.formInput}
+                    required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Dispatch Date</label>
-                  <input
-                    type="date"
-                    value={newDispatchDate}
-                    onChange={(e) => setNewDispatchDate(e.target.value)}
-                    className={styles.formInput}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Initial Status</label>
+                  <label className={styles.formLabel}>Status *</label>
                   <select
                     value={newStatus}
                     onChange={(e) => setNewStatus(e.target.value)}
                     className={styles.formSelect}
+                    required
                   >
                     <option value="Draft">Draft</option>
                     <option value="Dispatched">Dispatched</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
                   </select>
                 </div>
               </div>
@@ -319,14 +472,16 @@ function Trips() {
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   className={styles.formBtnSecondary}
+                  disabled={submitting}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className={styles.formBtnPrimary}
+                  disabled={submitting}
                 >
-                  Create Trip
+                  {submitting ? 'Saving...' : editingTrip ? 'Save Changes' : 'Create Trip'}
                 </button>
               </div>
             </form>
