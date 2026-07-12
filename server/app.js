@@ -20,7 +20,7 @@ const { db }     = require('./database/db');
 
 // ─── Route Imports ────────────────────────────────────────────────────────────
 // Import route modules here as they are created, e.g.:
-// const vehicleRoutes = require('./routes/vehicles');
+const vehicleRoutes = require('./routes/vehicleRoutes');
 const healthRoutes  = require('./routes/health');
 
 // ─── App Instance ─────────────────────────────────────────────────────────────
@@ -43,9 +43,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api', healthRoutes);
+app.use('/api/vehicles', vehicleRoutes);
 
 // Mount additional route groups here as development progresses, e.g.:
-// app.use('/api/vehicles',    vehicleRoutes);
 // app.use('/api/drivers',     driverRoutes);
 // app.use('/api/trips',       tripRoutes);
 // app.use('/api/maintenance', maintenanceRoutes);
