@@ -4,15 +4,10 @@
  */
 
 import React from 'react';
-import styles from './DashboardPage.module.css';
+import Dashboard from './Dashboard.jsx';
 
 function DashboardPage() {
-  return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Dashboard</h1>
-      <p className={styles.description}>Overview of fleet operations and key metrics.</p>
-    </div>
-  );
+  return <Dashboard />;
 }
 
 export default DashboardPage;
