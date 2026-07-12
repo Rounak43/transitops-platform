@@ -1,0 +1,224 @@
+/* ============================================================
+   DriverTable.module.css — Styling for the DriverTable component
+   ============================================================ */
+
+.tableContainer {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.table th {
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.tableRow {
+  transition: background-color var(--transition-fast);
+}
+
+.tableRow:hover {
+  background-color: #f8fafc;
+}
+
+.driverName {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.licenseNum {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.categoryBadge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+}
+
+.dateCell {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.expiredDate {
+  color: var(--color-error) !important;
+}
+
+.expiredLabel {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  background-color: #fef2f2;
+  color: var(--color-error);
+  border: 1px solid #fca5a5;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  margin-left: 6px;
+  text-transform: uppercase;
+}
+
+.contactNum {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.numericCell {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Completion progress indicators */
+.completionContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.numericVal {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.miniProgressBg {
+  width: 80px;
+  height: 4px;
+  background-color: var(--color-bg);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.miniProgressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+/* Safety Score highlighting */
+.scoreVal {
+  display: inline-block;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.scoreExcellent {
+  background-color: #f0fdf4;
+  color: var(--color-success);
+}
+
+.scoreGood {
+  background-color: #eff6ff;
+  color: var(--color-primary);
+}
+
+.scorePoor {
+  background-color: #fffbeb;
+  color: var(--color-warning);
+}
+
+/* Status Badges */
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px var(--space-3);
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.badgeAvailable {
+  background-color: #f0fdf4;
+  color: var(--color-success);
+}
+
+.badgeOnTrip {
+  background-color: #eff6ff;
+  color: var(--color-primary);
+}
+
+.badgeOffDuty {
+  background-color: #fffbeb;
+  color: var(--color-warning);
+}
+
+.badgeSuspended {
+  background-color: #fef2f2;
+  color: var(--color-error);
+}
+
+/* Action button */
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.deleteButton:hover {
+  color: var(--color-error);
+  background-color: #fef2f2;
+}
+
+.deleteButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Empty State */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+  gap: var(--space-3);
+}
+
+.emptyState svg {
+  width: 48px;
+  height: 48px;
+  color: var(--color-border);
+}
+
+.emptyState p {
+  font-size: var(--text-sm);
+}

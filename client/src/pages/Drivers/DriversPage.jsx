@@ -4,15 +4,10 @@
  */
 
 import React from 'react';
-import styles from './DriversPage.module.css';
+import Drivers from './Drivers.jsx';
 
 function DriversPage() {
-  return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Drivers</h1>
-      <p className={styles.description}>Manage driver profiles, licenses, and assignments.</p>
-    </div>
-  );
+  return <Drivers />;
 }
 
 export default DriversPage;
