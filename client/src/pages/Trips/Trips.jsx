@@ -9,12 +9,14 @@ import {
 } from '../../services/tripApi';
 import { getAllVehicles } from '../../services/vehicleApi';
 import { getAllDrivers } from '../../services/driverApi';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 const SOURCES = ['All Sources', 'Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune'];
 const DESTINATIONS = ['All Destinations', 'Pune', 'Bengaluru', 'Chennai', 'Mumbai', 'Hyderabad'];
 const STATUSES = ['All Statuses', 'Draft', 'Dispatched', 'Completed', 'Cancelled'];
 
 function Trips() {
+  const { role, user } = useAuth();
   // ── Database & UI States ───────────────────────────────────────────────────
   const [trips, setTrips] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -234,7 +236,19 @@ function Trips() {
 
   // ── Filter Logic ───────────────────────────────────────────────────────────
   const filteredTrips = useMemo(() => {
+    let driverProfileId = null;
+    if (role === 'Driver' && user) {
+      const matchingDriver = drivers.find(d => d.name.toLowerCase() === user.name.toLowerCase());
+      if (matchingDriver) {
+        driverProfileId = matchingDriver.id;
+      }
+    }
+
     return trips.filter(trip => {
+      if (role === 'Driver' && trip.driver_id !== driverProfileId) {
+        return false;
+      }
+
       const vehicle = vehicles.find(v => v.id === trip.vehicle_id);
       const driver = drivers.find(d => d.id === trip.driver_id);
 
@@ -253,7 +267,7 @@ function Trips() {
 
       return matchesSearch && matchesSource && matchesDest && matchesStatus;
     });
-  }, [trips, vehicles, drivers, search, sourceFilter, destFilter, statusFilter]);
+  }, [trips, vehicles, drivers, search, sourceFilter, destFilter, statusFilter, role, user]);
 
   return (
     <div className={styles.container}>
@@ -317,15 +331,17 @@ function Trips() {
         </div>
 
         {/* Add Trip Button */}
-        <button
-          onClick={handleOpenCreateModal}
-          className={styles.addBtn}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-          Add Trip
-        </button>
+        {role === 'Fleet Manager' && (
+          <button
+            onClick={handleOpenCreateModal}
+            className={styles.addBtn}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Add Trip
+          </button>
+        )}
       </div>
 
       {successMessage && <div className={styles.successAlert}>{successMessage}</div>}
@@ -341,16 +357,16 @@ function Trips() {
           trips={filteredTrips} 
           vehicles={vehicles}
           drivers={drivers}
-          onUpdateStatus={handleUpdateStatus}
-          onEdit={handleOpenEditModal}
-          onCancelTrip={handleCancelTrip}
-          onDelete={handleDeleteTrip}
+          onUpdateStatus={role === 'Fleet Manager' ? handleUpdateStatus : null}
+          onEdit={role === 'Fleet Manager' ? handleOpenEditModal : null}
+          onCancelTrip={role === 'Fleet Manager' ? handleCancelTrip : null}
+          onDelete={role === 'Fleet Manager' ? handleDeleteTrip : null}
         />
       )}
 
       {/* ── Add/Edit Trip Form Modal ── */}
       {isModalOpen && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingTrip ? 'Edit Trip Scheduling' : 'Create & Schedule New Trip'}</h3>

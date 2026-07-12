@@ -81,6 +81,11 @@ const login = async (req, res) => {
       role_id: user.role_id
     };
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES });
+ 
+    // Update last_login
+    db.run("UPDATE Users SET last_login = datetime('now', 'localtime') WHERE id = ?;", [user.id], (err) => {
+      if (err) console.error('[AUTH] Failed to update last_login:', err.message);
+    });
 
     return res.status(200).json({
       success: true,

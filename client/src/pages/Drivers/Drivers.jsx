@@ -9,6 +9,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import DriverTable from './DriverTable.jsx';
 import styles from './Drivers.module.css';
+import { useAuth } from '../../context/AuthContext.jsx';
 import {
   getAllDrivers,
   createDriver,
@@ -17,6 +18,7 @@ import {
 } from '../../services/driverApi';
 
 function Drivers() {
+  const { role } = useAuth();
   // ── Database State ─────────────────────────────────────────────────────────
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -224,13 +226,15 @@ function Drivers() {
           <h1 className={styles.title}>Driver Management</h1>
           <p className={styles.subtitle}>Track driver licensing, compliance, and active rosters.</p>
         </div>
-        <button className={styles.addButton} onClick={handleOpenCreateModal}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          Add Driver
-        </button>
+        {role === 'Fleet Manager' && (
+          <button className={styles.addButton} onClick={handleOpenCreateModal}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Driver
+          </button>
+        )}
       </div>
 
       {/* ── Search Bar Section ────────────────────────────────────────────────── */}
@@ -273,8 +277,8 @@ function Drivers() {
         ) : (
           <DriverTable
             drivers={filteredDrivers}
-            onEdit={handleOpenEditModal}
-            onDelete={handleDeleteDriver}
+            onEdit={role === 'Fleet Manager' || role === 'Safety Officer' ? handleOpenEditModal : null}
+            onDelete={role === 'Fleet Manager' ? handleDeleteDriver : null}
           />
         )}
       </section>
@@ -285,7 +289,7 @@ function Drivers() {
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingDriver ? 'Edit Driver Details' : 'Register New Driver'}</h3>
-              <button className={styles.closeButton} onClick={() => setIsModalOpen(false)}>
+              <button className={styles.modalCloseBtn} onClick={() => setIsModalOpen(false)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
@@ -296,39 +300,43 @@ function Drivers() {
             <form className={styles.modalForm} onSubmit={handleFormSubmit}>
               {formError && <div className={styles.errorMessage}>{formError}</div>}
 
-              <div className={styles.formRow}>
+              <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-driver-name">Driver Name *</label>
+                  <label className={styles.formLabel} htmlFor="modal-driver-name">Driver Name *</label>
                   <input
                     id="modal-driver-name"
                     type="text"
                     placeholder="e.g. John Doe"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
+                    disabled={role === 'Safety Officer'}
+                    className={styles.formInput}
                     required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-license-num">License Number *</label>
+                  <label className={styles.formLabel} htmlFor="modal-license-num">License Number *</label>
                   <input
                     id="modal-license-num"
                     type="text"
                     placeholder="e.g. DL-89021-A"
                     value={newLicenseNum}
                     onChange={(e) => setNewLicenseNum(e.target.value)}
+                    disabled={role === 'Safety Officer'}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formRow}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-license-cat">License Category *</label>
+                  <label className={styles.formLabel} htmlFor="modal-license-cat">License Category *</label>
                   <select
                     id="modal-license-cat"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
+                    disabled={role === 'Safety Officer'}
+                    className={styles.formSelect}
                   >
                     <option value="Commercial">Commercial</option>
                     <option value="Class A">Class A</option>
@@ -338,32 +346,34 @@ function Drivers() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-expiry">Expiry Date *</label>
+                  <label className={styles.formLabel} htmlFor="modal-expiry">Expiry Date *</label>
                   <input
                     id="modal-expiry"
                     type="date"
                     value={newExpiryDate}
                     onChange={(e) => setNewExpiryDate(e.target.value)}
+                    disabled={role === 'Safety Officer'}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formRow}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-contact">Contact Number *</label>
+                  <label className={styles.formLabel} htmlFor="modal-contact">Contact Number *</label>
                   <input
                     id="modal-contact"
                     type="text"
                     placeholder="e.g. +91 98765 43210"
                     value={newContact}
                     onChange={(e) => setNewContact(e.target.value)}
+                    disabled={role === 'Safety Officer'}
+                    className={styles.formInput}
                     required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-safety-score">Safety Score % *</label>
+                  <label className={styles.formLabel} htmlFor="modal-safety-score">Safety Score % *</label>
                   <input
                     id="modal-safety-score"
                     type="number"
@@ -372,30 +382,32 @@ function Drivers() {
                     placeholder="e.g. 95"
                     value={newSafetyScore}
                     onChange={(e) => setNewSafetyScore(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="modal-status">Status *</label>
-                <select
-                  id="modal-status"
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                >
-                  <option value="Available">Available</option>
-                  <option value="On Trip">On Trip</option>
-                  <option value="Off Duty">Off Duty</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
+                <div className={styles.formGroup} style={{ gridColumn: 'span 2' }}>
+                  <label className={styles.formLabel} htmlFor="modal-status">Status *</label>
+                  <select
+                    id="modal-status"
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value)}
+                    className={styles.formSelect}
+                  >
+                    <option value="Available">Available</option>
+                    <option value="On Trip">On Trip</option>
+                    <option value="Off Duty">Off Duty</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                </div>
               </div>
 
               <div className={styles.formActions}>
-                <button type="button" className={styles.modalCancel} onClick={() => setIsModalOpen(false)} disabled={submitting}>
+                <button type="button" className={styles.formBtnSecondary} onClick={() => setIsModalOpen(false)} disabled={submitting}>
                   Cancel
                 </button>
-                <button type="submit" className={styles.modalSubmit} disabled={submitting}>
+                <button type="submit" className={styles.formBtnPrimary} disabled={submitting}>
                   {submitting ? 'Saving...' : editingDriver ? 'Update Details' : 'Register Driver'}
                 </button>
               </div>

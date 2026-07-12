@@ -29,6 +29,11 @@ const dashboardRoutes    = require('./routes/dashboardRoutes');
 const healthRoutes       = require('./routes/health');
 const authRoutes         = require('./routes/authRoutes');
 const userRoutes         = require('./routes/userRoutes');
+const profileRoutes      = require('./routes/profileRoutes');
+const settingsRoutes     = require('./routes/settingsRoutes');
+const analyticsRoutes    = require('./routes/analyticsRoutes');
+const profileCtrl        = require('./controllers/profileController');
+const { authenticate }   = require('./middleware/authMiddleware');
 
 // ─── App Instance ─────────────────────────────────────────────────────────────
 const app = express();
@@ -59,6 +64,10 @@ app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/fuel', fuelRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.put('/api/change-password', authenticate, profileCtrl.changePassword);
 
 // ─── DB Test Endpoint (development only) ─────────────────────────────────────
 // GET /api/db-test

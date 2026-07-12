@@ -9,6 +9,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import VehicleTable from './VehicleTable.jsx';
 import styles from './Vehicles.module.css';
+import { useAuth } from '../../context/AuthContext.jsx';
 import {
   getAllVehicles,
   createVehicle,
@@ -17,6 +18,7 @@ import {
 } from '../../services/vehicleApi';
 
 function Vehicles() {
+  const { role } = useAuth();
   // ── Database State ─────────────────────────────────────────────────────────
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -219,13 +221,15 @@ function Vehicles() {
           <h1 className={styles.title}>Vehicle Registry</h1>
           <p className={styles.subtitle}>Register, track, and manage all transit fleet vehicles.</p>
         </div>
-        <button className={styles.addButton} onClick={handleOpenCreateModal}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          Add Vehicle
-        </button>
+        {role === 'Fleet Manager' && (
+          <button className={styles.addButton} onClick={handleOpenCreateModal}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Vehicle
+          </button>
+        )}
       </div>
 
       {/* ── Search & Filter Panel ────────────────────────────────────────────── */}
@@ -307,8 +311,8 @@ function Vehicles() {
         ) : (
           <VehicleTable
             vehicles={filteredVehicles}
-            onEdit={handleOpenEditModal}
-            onDelete={handleDeleteVehicle}
+            onEdit={role === 'Fleet Manager' ? handleOpenEditModal : null}
+            onDelete={role === 'Fleet Manager' ? handleDeleteVehicle : null}
           />
         )}
       </section>
@@ -319,7 +323,7 @@ function Vehicles() {
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingVehicle ? 'Edit Fleet Vehicle' : 'Register New Fleet Vehicle'}</h3>
-              <button className={styles.closeButton} onClick={() => setIsModalOpen(false)}>
+              <button className={styles.modalCloseBtn} onClick={() => setIsModalOpen(false)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
@@ -330,39 +334,40 @@ function Vehicles() {
             <form className={styles.modalForm} onSubmit={handleFormSubmit}>
               {formError && <div className={styles.errorMessage}>{formError}</div>}
 
-              <div className={styles.formRow}>
+              <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-reg-num">Registration Number *</label>
+                  <label className={styles.formLabel} htmlFor="modal-reg-num">Registration Number *</label>
                   <input
                     id="modal-reg-num"
                     type="text"
                     placeholder="e.g. TX-987-AB"
                     value={newRegNum}
                     onChange={(e) => setNewRegNum(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-name">Vehicle Name *</label>
+                  <label className={styles.formLabel} htmlFor="modal-name">Vehicle Name *</label>
                   <input
                     id="modal-name"
                     type="text"
                     placeholder="e.g. Metro Shuttle B-52"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formRow}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-type">Vehicle Type *</label>
+                  <label className={styles.formLabel} htmlFor="modal-type">Vehicle Type *</label>
                   <select
                     id="modal-type"
                     value={newType}
                     onChange={(e) => setNewType(e.target.value)}
+                    className={styles.formSelect}
                   >
                     <option value="Bus">Bus</option>
                     <option value="Van">Van</option>
@@ -372,63 +377,65 @@ function Vehicles() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-capacity">Capacity *</label>
+                  <label className={styles.formLabel} htmlFor="modal-capacity">Capacity *</label>
                   <input
                     id="modal-capacity"
                     type="number"
                     placeholder="Seats or load capacity"
                     value={newCapacity}
                     onChange={(e) => setNewCapacity(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formRow}>
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-odometer">Odometer (km) *</label>
+                  <label className={styles.formLabel} htmlFor="modal-odometer">Odometer (km) *</label>
                   <input
                     id="modal-odometer"
                     type="number"
                     placeholder="e.g. 15400"
                     value={newOdometer}
                     onChange={(e) => setNewOdometer(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label htmlFor="modal-acq-cost">Acquisition Cost (₹) *</label>
+                  <label className={styles.formLabel} htmlFor="modal-acq-cost">Acquisition Cost (₹) *</label>
                   <input
                     id="modal-acq-cost"
                     type="number"
                     placeholder="e.g. 75000"
                     value={newAcqCost}
                     onChange={(e) => setNewAcqCost(e.target.value)}
+                    className={styles.formInput}
                     required
                   />
                 </div>
-              </div>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="modal-status">Status *</label>
-                <select
-                  id="modal-status"
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value)}
-                >
-                  <option value="Available">Available</option>
-                  <option value="On Trip">On Trip</option>
-                  <option value="In Shop">In Shop</option>
-                  <option value="Retired">Retired</option>
-                </select>
+                <div className={styles.formGroup} style={{ gridColumn: 'span 2' }}>
+                  <label className={styles.formLabel} htmlFor="modal-status">Status *</label>
+                  <select
+                    id="modal-status"
+                    value={newStatus}
+                    onChange={(e) => setNewStatus(e.target.value)}
+                    className={styles.formSelect}
+                  >
+                    <option value="Available">Available</option>
+                    <option value="On Trip">On Trip</option>
+                    <option value="In Shop">In Shop</option>
+                    <option value="Retired">Retired</option>
+                  </select>
+                </div>
               </div>
 
               <div className={styles.formActions}>
-                <button type="button" className={styles.modalCancel} onClick={() => setIsModalOpen(false)}>
+                <button type="button" className={styles.formBtnSecondary} onClick={() => setIsModalOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className={styles.modalSubmit}>
+                <button type="submit" className={styles.formBtnPrimary}>
                   {editingVehicle ? 'Update Vehicle' : 'Register Vehicle'}
                 </button>
               </div>

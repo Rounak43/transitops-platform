@@ -42,7 +42,7 @@ function Toast({ message, type, onClose }) {
 // ── Confirm Dialog ─────────────────────────────────────────────────────────────
 function ConfirmDialog({ message, onConfirm, onCancel }) {
   return (
-    <div className={styles.overlay}>
+    <div className={styles.modalOverlay}>
       <div className={styles.confirmBox}>
         <div className={styles.confirmIcon}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
@@ -52,7 +52,7 @@ function ConfirmDialog({ message, onConfirm, onCancel }) {
         </div>
         <p className={styles.confirmMsg}>{message}</p>
         <div className={styles.confirmActions}>
-          <button className={styles.btnSecondary} onClick={onCancel}>Cancel</button>
+          <button className={styles.formBtnSecondary} onClick={onCancel}>Cancel</button>
           <button className={styles.btnDanger} onClick={onConfirm}>Delete</button>
         </div>
       </div>
@@ -84,26 +84,26 @@ function ResetPasswordModal({ user, onClose, onSuccess }) {
   };
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
+    <div className={styles.modalOverlay}>
+      <div className={styles.modalContent}>
         <div className={styles.modalHeader}>
           <h3 className={styles.modalTitle}>Reset Password</h3>
-          <button className={styles.closeBtn} onClick={onClose}>✕</button>
+          <button className={styles.modalCloseBtn} onClick={onClose}>✕</button>
         </div>
         <p className={styles.modalSubtext}>Setting new password for <strong>{user.name}</strong></p>
-        {err && <div className={styles.formError}>{err}</div>}
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}>New Password</label>
-            <input type="password" className={styles.fieldInput} value={pass} onChange={e => setPass(e.target.value)} placeholder="Min. 6 characters" required/>
+        {err && <div className={styles.errorMessage}>{err}</div>}
+        <form onSubmit={handleSubmit} className={styles.modalForm}>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel}>New Password</label>
+            <input type="password" className={styles.formInput} value={pass} onChange={e => setPass(e.target.value)} placeholder="Min. 6 characters" required/>
           </div>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}>Confirm Password</label>
-            <input type="password" className={styles.fieldInput} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="Repeat password" required/>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel}>Confirm Password</label>
+            <input type="password" className={styles.formInput} value={confirm} onChange={e => setConfirm(e.target.value)} placeholder="Repeat password" required/>
           </div>
-          <div className={styles.modalFooter}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose}>Cancel</button>
-            <button type="submit" className={styles.btnPrimary} disabled={loading}>
+          <div className={styles.formActions}>
+            <button type="button" className={styles.formBtnSecondary} onClick={onClose}>Cancel</button>
+            <button type="submit" className={styles.formBtnPrimary} disabled={loading}>
               {loading ? <span className={styles.spinner}/> : 'Reset Password'}
             </button>
           </div>
@@ -203,47 +203,47 @@ function UserModal({ mode, editData, roles, drivers, onClose, onSuccess }) {
     : roles.filter(r => r.name !== FLEET_MGR_ROLE_NAME);
 
   return (
-    <div className={styles.overlay}>
-      <div className={`${styles.modal} ${styles.modalLarge}`}>
+    <div className={styles.modalOverlay}>
+      <div className={`${styles.modalContent} ${styles.modalLarge}`}>
         <div className={styles.modalHeader}>
           <h3 className={styles.modalTitle}>{isEdit ? 'Edit User' : 'Add New User'}</h3>
-          <button className={styles.closeBtn} onClick={onClose}>✕</button>
+          <button className={styles.modalCloseBtn} onClick={onClose}>✕</button>
         </div>
 
-        {err && <div className={styles.formError}>{err}</div>}
+        {err && <div className={styles.errorMessage}>{err}</div>}
 
-        <form onSubmit={handleSubmit} className={styles.form}>
+        <form onSubmit={handleSubmit} className={styles.modalForm}>
           <div className={styles.formGrid}>
             {/* Full Name */}
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Full Name *</label>
-              <input className={styles.fieldInput} value={form.name} onChange={e => set('name', e.target.value)} placeholder="Enter full name" required/>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Full Name *</label>
+              <input className={styles.formInput} value={form.name} onChange={e => set('name', e.target.value)} placeholder="Enter full name" required/>
             </div>
 
             {/* Email */}
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Email Address *</label>
-              <input type="email" className={styles.fieldInput} value={form.email} onChange={e => set('email', e.target.value)} placeholder="user@transitops.com" required/>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Email Address *</label>
+              <input type="email" className={styles.formInput} value={form.email} onChange={e => set('email', e.target.value)} placeholder="user@transitops.com" required/>
             </div>
 
             {/* Password (create only) */}
             {!isEdit && (
               <>
-                <div className={styles.field}>
-                  <label className={styles.fieldLabel}>Password *</label>
-                  <input type="password" className={styles.fieldInput} value={form.password} onChange={e => set('password', e.target.value)} placeholder="Min. 6 characters" required/>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel}>Password *</label>
+                  <input type="password" className={styles.formInput} value={form.password} onChange={e => set('password', e.target.value)} placeholder="Min. 6 characters" required/>
                 </div>
-                <div className={styles.field}>
-                  <label className={styles.fieldLabel}>Confirm Password *</label>
-                  <input type="password" className={styles.fieldInput} value={form.confirmPassword} onChange={e => set('confirmPassword', e.target.value)} placeholder="Repeat password" required/>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel}>Confirm Password *</label>
+                  <input type="password" className={styles.formInput} value={form.confirmPassword} onChange={e => set('confirmPassword', e.target.value)} placeholder="Repeat password" required/>
                 </div>
               </>
             )}
 
             {/* Role */}
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Role *</label>
-              <select className={styles.fieldSelect} value={form.role_id} onChange={e => set('role_id', e.target.value)} required>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Role *</label>
+              <select className={styles.formSelect} value={form.role_id} onChange={e => set('role_id', e.target.value)} required>
                 <option value="">Select role...</option>
                 {availableRoles.map(r => (
                   <option key={r.id} value={r.id}>{r.name}</option>
@@ -252,9 +252,9 @@ function UserModal({ mode, editData, roles, drivers, onClose, onSuccess }) {
             </div>
 
             {/* Status */}
-            <div className={styles.field}>
-              <label className={styles.fieldLabel}>Status</label>
-              <select className={styles.fieldSelect} value={form.status} onChange={e => set('status', e.target.value)}>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>Status</label>
+              <select className={styles.formSelect} value={form.status} onChange={e => set('status', e.target.value)}>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
               </select>
@@ -285,31 +285,31 @@ function UserModal({ mode, editData, roles, drivers, onClose, onSuccess }) {
 
               {driverAction === 'create' && (
                 <div className={styles.formGrid}>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>License Number *</label>
-                    <input className={styles.fieldInput} value={driverForm.license_number} onChange={e => setDf('license_number', e.target.value)} placeholder="DL-KA-2024-001"/>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>License Number *</label>
+                    <input className={styles.formInput} value={driverForm.license_number} onChange={e => setDf('license_number', e.target.value)} placeholder="DL-KA-2024-001"/>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>License Category</label>
-                    <select className={styles.fieldSelect} value={driverForm.license_category} onChange={e => setDf('license_category', e.target.value)}>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>License Category</label>
+                    <select className={styles.formSelect} value={driverForm.license_category} onChange={e => setDf('license_category', e.target.value)}>
                       {['LMV','HMV','EC','C','B'].map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>License Expiry *</label>
-                    <input type="date" className={styles.fieldInput} value={driverForm.license_expiry_date} onChange={e => setDf('license_expiry_date', e.target.value)}/>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>License Expiry *</label>
+                    <input type="date" className={styles.formInput} value={driverForm.license_expiry_date} onChange={e => setDf('license_expiry_date', e.target.value)}/>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>Contact Number</label>
-                    <input className={styles.fieldInput} value={driverForm.contact_number} onChange={e => setDf('contact_number', e.target.value)} placeholder="+91-9900001111"/>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>Contact Number</label>
+                    <input className={styles.formInput} value={driverForm.contact_number} onChange={e => setDf('contact_number', e.target.value)} placeholder="+91-9900001111"/>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>Safety Score</label>
-                    <input type="number" className={styles.fieldInput} min="0" max="100" value={driverForm.safety_score} onChange={e => setDf('safety_score', Number(e.target.value))}/>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>Safety Score</label>
+                    <input type="number" className={styles.formInput} min="0" max="100" value={driverForm.safety_score} onChange={e => setDf('safety_score', Number(e.target.value))}/>
                   </div>
-                  <div className={styles.field}>
-                    <label className={styles.fieldLabel}>Driver Status</label>
-                    <select className={styles.fieldSelect} value={driverForm.driverStatus} onChange={e => setDf('driverStatus', e.target.value)}>
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>Driver Status</label>
+                    <select className={styles.formSelect} value={driverForm.driverStatus} onChange={e => setDf('driverStatus', e.target.value)}>
                       {['Available','On Trip','Off Duty','Suspended'].map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
@@ -317,9 +317,9 @@ function UserModal({ mode, editData, roles, drivers, onClose, onSuccess }) {
               )}
 
               {driverAction === 'link' && (
-                <div className={styles.field}>
-                  <label className={styles.fieldLabel}>Select Driver</label>
-                  <select className={styles.fieldSelect} value={existingDriverId} onChange={e => setExistingDriverId(e.target.value)}>
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel}>Select Driver</label>
+                  <select className={styles.formSelect} value={existingDriverId} onChange={e => setExistingDriverId(e.target.value)}>
                     <option value="">Choose existing driver...</option>
                     {drivers.map(d => (
                       <option key={d.id} value={d.id}>{d.name} ({d.license_number})</option>
@@ -330,9 +330,9 @@ function UserModal({ mode, editData, roles, drivers, onClose, onSuccess }) {
             </div>
           )}
 
-          <div className={styles.modalFooter}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose}>Cancel</button>
-            <button type="submit" className={styles.btnPrimary} disabled={loading}>
+          <div className={styles.formActions}>
+            <button type="button" className={styles.formBtnSecondary} onClick={onClose}>Cancel</button>
+            <button type="submit" className={styles.formBtnPrimary} disabled={loading}>
               {loading ? <span className={styles.spinner}/> : (isEdit ? 'Save Changes' : 'Create User')}
             </button>
           </div>

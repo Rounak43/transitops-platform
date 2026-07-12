@@ -10,6 +10,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import FuelExpensesCard from './FuelExpensesCard.jsx';
 import FuelExpensesTable from './FuelExpensesTable.jsx';
 import styles from './FuelExpenses.module.css';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 import { getAllFuelLogs, createFuelLog, updateFuelLog, deleteFuelLog } from '../../services/fuelApi';
 import { getAllExpenses, createExpense, updateExpense, deleteExpense } from '../../services/expenseApi';
@@ -38,6 +39,7 @@ const defaultExpenseForm = {
 };
 
 function FuelExpenses() {
+  const { role } = useAuth();
   // ── Tab ────────────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('fuel'); // 'fuel' | 'expense'
 
@@ -391,12 +393,14 @@ function FuelExpenses() {
           )}
         </div>
 
-        <button onClick={handleOpenCreate} className={styles.addBtn}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-          {activeTab === 'fuel' ? 'Add Fuel Log' : 'Log Expense'}
-        </button>
+        {role === 'Fleet Manager' && (
+          <button onClick={handleOpenCreate} className={styles.addBtn}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            {activeTab === 'fuel' ? 'Add Fuel Log' : 'Log Expense'}
+          </button>
+        )}
       </div>
 
       {/* ── Feedback Banners ── */}
@@ -414,14 +418,14 @@ function FuelExpenses() {
           items={activeTab === 'fuel' ? filteredFuelLogs : filteredExpenses}
           vehicles={vehicles}
           trips={trips}
-          onEdit={handleOpenEdit}
-          onDelete={activeTab === 'fuel' ? handleDeleteFuel : handleDeleteExpense}
+          onEdit={role === 'Fleet Manager' ? handleOpenEdit : null}
+          onDelete={role === 'Fleet Manager' ? (activeTab === 'fuel' ? handleDeleteFuel : handleDeleteExpense) : null}
         />
       )}
 
       {/* ══════════════ FUEL MODAL ══════════════ */}
       {isModalOpen && modalMode === 'fuel' && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingItem ? 'Edit Fuel Log' : 'Add Fuel Log'}</h3>
@@ -540,7 +544,7 @@ function FuelExpenses() {
 
       {/* ══════════════ EXPENSE MODAL ══════════════ */}
       {isModalOpen && modalMode === 'expense' && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingItem ? 'Edit Expense' : 'Log Expense'}</h3>

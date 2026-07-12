@@ -46,26 +46,38 @@ function AppRoutes() {
         <Route element={<MainLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard"   element={<DashboardPage />} />
-          <Route path="/vehicles"    element={<VehiclesPage />} />
-          <Route path="/drivers"     element={<DriversPage />} />
           <Route path="/trips"       element={<TripsPage />} />
-          <Route path="/fuel"        element={<FuelExpensesPage />} />
-          <Route path="/analytics"   element={<AnalyticsPage />} />
-        </Route>
-      </Route>
 
-      {/* ── Fleet Manager + Safety Officer only ─────────────────────── */}
-      <Route element={<ProtectedRoute allowedRoles={['Fleet Manager', 'Safety Officer']} />}>
-        <Route element={<MainLayout />}>
-          <Route path="/maintenance" element={<MaintenancePage />} />
-        </Route>
-      </Route>
+          {/* Vehicles (Fleet Manager, Safety Officer, Financial Analyst) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager', 'Safety Officer', 'Financial Analyst']} />}>
+            <Route path="/vehicles"    element={<VehiclesPage />} />
+          </Route>
 
-      {/* ── Fleet Manager only ───────────────────────────────────────── */}
-      <Route element={<ProtectedRoute allowedRoles={['Fleet Manager']} />}>
-        <Route element={<MainLayout />}>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/users"    element={<UsersPage />} />
+          {/* Drivers (Fleet Manager, Safety Officer) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager', 'Safety Officer']} />}>
+            <Route path="/drivers"     element={<DriversPage />} />
+          </Route>
+
+          {/* Fuel & Expenses (Fleet Manager, Financial Analyst) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager', 'Financial Analyst']} />}>
+            <Route path="/fuel"        element={<FuelExpensesPage />} />
+          </Route>
+
+          {/* Analytics (Fleet Manager, Financial Analyst) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager', 'Financial Analyst']} />}>
+            <Route path="/analytics"   element={<AnalyticsPage />} />
+          </Route>
+
+          {/* Maintenance (Fleet Manager only) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager']} />}>
+            <Route path="/maintenance" element={<MaintenancePage />} />
+          </Route>
+
+          {/* Settings & Users (Fleet Manager only) */}
+          <Route element={<ProtectedRoute allowedRoles={['Fleet Manager']} />}>
+            <Route path="/settings"    element={<SettingsPage />} />
+            <Route path="/users"       element={<UsersPage />} />
+          </Route>
         </Route>
       </Route>
 

@@ -324,7 +324,7 @@ function Maintenance() {
 
       {/* ── Add / Edit Maintenance Modal ── */}
       {isModalOpen && (
-        <div className={styles.modalBackdrop}>
+        <div className={styles.modalOverlay}>
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
               <h3>{editingLog ? 'Edit Maintenance Record' : 'Add New Maintenance Ticket'}</h3>

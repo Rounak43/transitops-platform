@@ -44,6 +44,9 @@ const CREATE_USERS = `
     email      TEXT     NOT NULL UNIQUE,                     -- Login identifier (must be unique)
     password   TEXT     NOT NULL,                            -- Secure bcrypt password hash
     role_id    INTEGER  NOT NULL,                            -- Links user to their authorization role
+    status     TEXT     NOT NULL DEFAULT 'Active',
+    last_login DATETIME,
+    settings   TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -243,7 +246,35 @@ function initializeDatabase() {
           return reject(err);
         }
         console.log('[SCHEMA] ✔ All tables and indexes are ready.');
-        resolve();
+        
+        db.all("PRAGMA table_info(Users);", [], (err2, cols) => {
+          if (err2) {
+            console.error('[SCHEMA] ✖ Error getting table info for Users:', err2.message);
+            return resolve();
+          }
+          const hasStatus = cols.some(c => c.name === 'status');
+          const hasSettings = cols.some(c => c.name === 'settings');
+          const hasLastLogin = cols.some(c => c.name === 'last_login');
+          
+          db.serialize(() => {
+            if (!hasStatus) {
+              db.run("ALTER TABLE Users ADD COLUMN status TEXT NOT NULL DEFAULT 'Active';", (err3) => {
+                if (err3) console.error('[SCHEMA] ✖ Error adding status to Users:', err3.message);
+              });
+            }
+            if (!hasSettings) {
+              db.run("ALTER TABLE Users ADD COLUMN settings TEXT;", (err3) => {
+                if (err3) console.error('[SCHEMA] ✖ Error adding settings to Users:', err3.message);
+              });
+            }
+            if (!hasLastLogin) {
+              db.run("ALTER TABLE Users ADD COLUMN last_login DATETIME;", (err3) => {
+                if (err3) console.error('[SCHEMA] ✖ Error adding last_login to Users:', err3.message);
+              });
+            }
+            resolve();
+          });
+        });
       });
     });
   });

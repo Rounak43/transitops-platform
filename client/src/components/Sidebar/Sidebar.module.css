@@ -3,18 +3,19 @@
    ============================================================= */
 
 .sidebar {
-  width: var(--sidebar-width, 240px);
-  min-height: 100vh;
+  width: var(--sidebar-width, 260px);
+  height: 100vh;
   background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  position: sticky;
+  position: fixed;
   top: 0;
   left: 0;
   overflow: hidden;
   border-right: 1px solid rgba(255,255,255,0.06);
   animation: sidebarSlide 0.4s ease-out;
+  z-index: 100;
 }
 
 @keyframes sidebarSlide {
@@ -104,11 +105,7 @@
 
 /* ── Navigation ─────────────────────────────────────────────────────── */
 .nav {
-  flex: 1;
   padding: 0.75rem 0.75rem 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.08) transparent;
 }
 
 .navList {
@@ -189,8 +186,6 @@
 .navLabel {
   flex: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .highlightDot {

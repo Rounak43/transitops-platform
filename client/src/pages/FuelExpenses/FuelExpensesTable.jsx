@@ -25,6 +25,7 @@ function formatDate(dateStr) {
 
 // ─── Fuel Logs Table ────────────────────────────────────────────────────────
 function FuelTable({ items, vehicles, trips, onEdit, onDelete }) {
+  const showActions = !!onEdit || !!onDelete;
   return (
     <div className={styles.tableResponsive}>
       <table className={styles.expensesTable}>
@@ -35,7 +36,7 @@ function FuelTable({ items, vehicles, trips, onEdit, onDelete }) {
             <th>Fuel Date</th>
             <th>Quantity (L)</th>
             <th>Fuel Cost</th>
-            <th>Actions</th>
+            {showActions && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -59,30 +60,36 @@ function FuelTable({ items, vehicles, trips, onEdit, onDelete }) {
                   <td className={styles.costCell}>
                     {item.fuel_cost ? `₹${Number(item.fuel_cost).toLocaleString('en-IN')}` : '—'}
                   </td>
-                  <td>
-                    <div className={styles.actionButtons}>
-                      <button
-                        onClick={() => onEdit(item)}
-                        className={styles.actionBtnIcon}
-                        title="Edit"
-                      >
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 20h9"/>
-                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => onDelete(item.id)}
-                        className={`${styles.actionBtnIcon} ${styles.actionBtnDanger}`}
-                        title="Delete"
-                      >
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="3 6 5 6 21 6"/>
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
+                  {showActions && (
+                    <td>
+                      <div className={styles.actionButtons}>
+                        {onEdit && (
+                          <button
+                            onClick={() => onEdit(item)}
+                            className={styles.actionBtnIcon}
+                            title="Edit"
+                          >
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M12 20h9"/>
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                            </svg>
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            onClick={() => onDelete(item.id)}
+                            className={`${styles.actionBtnIcon} ${styles.actionBtnDanger}`}
+                            title="Delete"
+                          >
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6"/>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })
@@ -99,6 +106,7 @@ function FuelTable({ items, vehicles, trips, onEdit, onDelete }) {
 
 // ─── Expenses Table ──────────────────────────────────────────────────────────
 function ExpenseTable({ items, vehicles, trips, onEdit, onDelete }) {
+  const showActions = !!onEdit || !!onDelete;
   return (
     <div className={styles.tableResponsive}>
       <table className={styles.expensesTable}>
@@ -110,7 +118,7 @@ function ExpenseTable({ items, vehicles, trips, onEdit, onDelete }) {
             <th>Expense Date</th>
             <th>Amount</th>
             <th>Remarks</th>
-            <th>Actions</th>
+            {showActions && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -140,30 +148,36 @@ function ExpenseTable({ items, vehicles, trips, onEdit, onDelete }) {
                   <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {item.remarks || '—'}
                   </td>
-                  <td>
-                    <div className={styles.actionButtons}>
-                      <button
-                        onClick={() => onEdit(item)}
-                        className={styles.actionBtnIcon}
-                        title="Edit"
-                      >
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 20h9"/>
-                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => onDelete(item.id)}
-                        className={`${styles.actionBtnIcon} ${styles.actionBtnDanger}`}
-                        title="Delete"
-                      >
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="3 6 5 6 21 6"/>
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
+                  {showActions && (
+                    <td>
+                      <div className={styles.actionButtons}>
+                        {onEdit && (
+                          <button
+                            onClick={() => onEdit(item)}
+                            className={styles.actionBtnIcon}
+                            title="Edit"
+                          >
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M12 20h9"/>
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                            </svg>
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            onClick={() => onDelete(item.id)}
+                            className={`${styles.actionBtnIcon} ${styles.actionBtnDanger}`}
+                            title="Delete"
+                          >
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6"/>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })
