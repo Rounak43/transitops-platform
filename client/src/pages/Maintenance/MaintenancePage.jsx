@@ -1,18 +1,9 @@
 /**
  * pages/Maintenance/MaintenancePage.jsx
- * Placeholder — implement vehicle service logs and maintenance scheduling here.
+ *
+ * Re-exports the Maintenance page.
  */
 
-import React from 'react';
-import styles from './MaintenancePage.module.css';
+import Maintenance from './Maintenance.jsx';
 
-function MaintenancePage() {
-  return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Maintenance</h1>
-      <p className={styles.description}>Track vehicle servicing, repairs, and maintenance schedules.</p>
-    </div>
-  );
-}
-
-export default MaintenancePage;
+export default Maintenance;

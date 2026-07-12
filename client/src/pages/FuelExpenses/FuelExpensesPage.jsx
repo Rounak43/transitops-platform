@@ -1,18 +1,9 @@
 /**
  * pages/FuelExpenses/FuelExpensesPage.jsx
- * Placeholder — implement fuel consumption logs and cost tracking here.
+ *
+ * Re-exports the FuelExpenses page.
  */
 
-import React from 'react';
-import styles from './FuelExpensesPage.module.css';
+import FuelExpenses from './FuelExpenses.jsx';
 
-function FuelExpensesPage() {
-  return (
-    <div className={styles.page}>
-      <h1 className={styles.heading}>Fuel Expenses</h1>
-      <p className={styles.description}>Monitor fuel consumption, costs, and efficiency per vehicle.</p>
-    </div>
-  );
-}
-
-export default FuelExpensesPage;
+export default FuelExpenses;
