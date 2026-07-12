@@ -20,10 +20,12 @@ const { db }     = require('./database/db');
 
 // ─── Route Imports ────────────────────────────────────────────────────────────
 // Import route modules here as they are created, e.g.:
-const vehicleRoutes = require('./routes/vehicleRoutes');
-const driverRoutes  = require('./routes/driverRoutes');
-const tripRoutes    = require('./routes/tripRoutes');
-const healthRoutes  = require('./routes/health');
+const vehicleRoutes      = require('./routes/vehicleRoutes');
+const driverRoutes       = require('./routes/driverRoutes');
+const tripRoutes         = require('./routes/tripRoutes');
+const maintenanceRoutes  = require('./routes/maintenanceRoutes');
+const fuelRoutes         = require('./routes/fuelRoutes');
+const healthRoutes       = require('./routes/health');
 
 // ─── App Instance ─────────────────────────────────────────────────────────────
 const app = express();
@@ -48,10 +50,10 @@ app.use('/api', healthRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/drivers', driverRoutes);
 app.use('/api/trips', tripRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
+app.use('/api/fuel', fuelRoutes);
 
 // Mount additional route groups here as development progresses, e.g.:
-// app.use('/api/maintenance', maintenanceRoutes);
-// app.use('/api/fuel',        fuelRoutes);
 // app.use('/api/analytics',   analyticsRoutes);
 
 // ─── DB Test Endpoint (development only) ─────────────────────────────────────
