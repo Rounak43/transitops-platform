@@ -13,9 +13,10 @@
 
 'use strict';
 
-const express = require('express');
-const cors    = require('cors');
-const config  = require('./config');
+const express    = require('express');
+const cors       = require('cors');
+const config     = require('./config');
+const { db }     = require('./database/db');
 
 // ─── Route Imports ────────────────────────────────────────────────────────────
 // Import route modules here as they are created, e.g.:
@@ -50,6 +51,52 @@ app.use('/api', healthRoutes);
 // app.use('/api/maintenance', maintenanceRoutes);
 // app.use('/api/fuel',        fuelRoutes);
 // app.use('/api/analytics',   analyticsRoutes);
+
+// ─── DB Test Endpoint (development only) ─────────────────────────────────────
+// GET /api/db-test
+// Lists every table in the database together with its row count.
+// Also surfaces PRAGMA values to confirm WAL mode and FK enforcement are active.
+app.get('/api/db-test', (req, res) => {
+  // Step 1 — get all user-created tables (exclude sqlite internals)
+  db.all(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
+    [],
+    (err, tables) => {
+      if (err) return res.status(500).json({ success: false, error: err.message });
+
+      // Step 2 — for each table, count its rows
+      const countPromises = tables.map(
+        (t) =>
+          new Promise((resolve, reject) => {
+            db.get(`SELECT COUNT(*) AS count FROM "${t.name}";`, [], (e, row) => {
+              if (e) return reject(e);
+              resolve({ table: t.name, rows: row.count });
+            });
+          })
+      );
+
+      Promise.all(countPromises)
+        .then((tableStats) => {
+          // Step 3 — check pragmas
+          db.get('PRAGMA journal_mode;', [], (e1, jm) => {
+            db.get('PRAGMA foreign_keys;', [], (e2, fk) => {
+              res.json({
+                success:      true,
+                database:     process.env.DB_PATH || './database/transitops.db',
+                tables:       tableStats,
+                totalTables:  tableStats.length,
+                pragmas: {
+                  journal_mode:  jm  ? jm.journal_mode   : 'unknown',
+                  foreign_keys:  fk  ? (fk.foreign_keys === 1 ? 'ON' : 'OFF') : 'unknown',
+                },
+              });
+            });
+          });
+        })
+        .catch((e) => res.status(500).json({ success: false, error: e.message }));
+    }
+  );
+});
 
 // ─── 404 Handler ─────────────────────────────────────────────────────────────
 app.use((_req, res) => {

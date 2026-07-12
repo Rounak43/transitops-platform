@@ -2,25 +2,27 @@
  * server.js
  *
  * Entry point — boots the Express HTTP server.
- * Initialises the database connection, then starts listening.
+ * Initialises the database schema, then starts listening.
  */
 
 'use strict';
 
 require('dotenv').config();
 
-const app       = require('./app');
-const config    = require('./config');
-const { getDb } = require('./database/db');
+const app                    = require('./app');
+const config                 = require('./config');
+const { closeDb }            = require('./database/db');
+const { initializeDatabase } = require('./database/schema');
 
 const { port, nodeEnv } = config;
 
-// Keep a reference to the HTTP server so graceful shutdown handlers can access it
+// Keep a module-level reference so graceful shutdown handlers can access it
 let server;
 
-// Initialise database, then start the HTTP server
+// ── Startup ───────────────────────────────────────────────────────────────────
 async function start() {
-  await getDb();
+  // Create all tables (CREATE TABLE IF NOT EXISTS — safe to run every boot)
+  await initializeDatabase();
 
   server = app.listen(port, () => {
     console.log('─────────────────────────────────────────');
@@ -38,14 +40,17 @@ start().catch((err) => {
 });
 
 // ── Graceful Shutdown ─────────────────────────────────────────────────────────
-function shutdown(signal) {
+async function shutdown(signal) {
   console.log(`\n[SERVER] ${signal} received — shutting down gracefully`);
-  if (server) {
-    server.close(() => {
+  try {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
       console.log('[SERVER] HTTP server closed');
-      process.exit(0);
-    });
-  } else {
+    }
+    await closeDb();
+  } catch (err) {
+    console.error('[SERVER] Error during shutdown:', err.message);
+  } finally {
     process.exit(0);
   }
 }
