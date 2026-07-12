@@ -214,7 +214,6 @@ function Settings() {
                   className={styles.formSelect}
                 >
                   <option value="INR">Indian Rupee (₹ - INR)</option>
-                  <option value="USD">US Dollar ($ - USD)</option>
                 </select>
               </div>
 

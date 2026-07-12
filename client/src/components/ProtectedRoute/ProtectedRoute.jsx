@@ -2,25 +2,31 @@
  * components/ProtectedRoute/ProtectedRoute.jsx
  *
  * Route guard component.
- * Currently passes all traffic through (no auth logic yet).
+ * Redirects unauthenticated users to /login.
+ * Optionally enforces role-based access via the `allowedRoles` prop.
  *
- * To add authentication:
- *   1. Import your auth context or hook (e.g. useAuth()).
- *   2. Replace the placeholder `isAuthenticated` with real state.
- *   3. Redirect unauthenticated users to /login.
- *
- * Example (once auth context is ready):
- *   const { isAuthenticated } = useAuth();
- *   if (!isAuthenticated) return <Navigate to="/login" replace />;
+ * Usage:
+ *   <ProtectedRoute />                             — auth only
+ *   <ProtectedRoute allowedRoles={['Fleet Manager']} /> — auth + role
  */
 
 import React from 'react';
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 
-function ProtectedRoute() {
-  // TODO: Add authentication check here
-  // const { isAuthenticated } = useAuth();
-  // if (!isAuthenticated) return <Navigate to="/login" replace />;
+function ProtectedRoute({ allowedRoles }) {
+  const { isAuthenticated, role } = useAuth();
+  const location = useLocation();
+
+  // Not logged in → redirect to login, preserving intended destination
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Logged in but role not in allowed list → back to dashboard
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return <Outlet />;
 }

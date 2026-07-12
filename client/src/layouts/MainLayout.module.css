@@ -9,8 +9,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-left: var(--sidebar-width);
+  min-width: 0;
   background-color: var(--color-bg);
+  overflow: hidden;
 }
 
 /* Scrollable content area below the navbar */

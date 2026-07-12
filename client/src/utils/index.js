@@ -21,11 +21,11 @@ export const capitalise = (str = '') =>
 /**
  * Format a number as a currency string.
  * @param {number} amount
- * @param {string} currency  ISO 4217 currency code (default 'USD')
+ * @param {string} currency  ISO 4217 currency code (default 'INR')
  * @returns {string}
  */
-export const formatCurrency = (amount, currency = 'USD') =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+export const formatCurrency = (amount, currency = 'INR') =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(amount);
 
 /**
  * Truncate a string to a maximum length and append ellipsis.

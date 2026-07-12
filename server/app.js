@@ -19,7 +19,6 @@ const config     = require('./config');
 const { db }     = require('./database/db');
 
 // ─── Route Imports ────────────────────────────────────────────────────────────
-// Import route modules here as they are created, e.g.:
 const vehicleRoutes      = require('./routes/vehicleRoutes');
 const driverRoutes       = require('./routes/driverRoutes');
 const tripRoutes         = require('./routes/tripRoutes');
@@ -28,6 +27,8 @@ const fuelRoutes         = require('./routes/fuelRoutes');
 const expenseRoutes      = require('./routes/expenseRoutes');
 const dashboardRoutes    = require('./routes/dashboardRoutes');
 const healthRoutes       = require('./routes/health');
+const authRoutes         = require('./routes/authRoutes');
+const userRoutes         = require('./routes/userRoutes');
 
 // ─── App Instance ─────────────────────────────────────────────────────────────
 const app = express();
@@ -49,6 +50,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/drivers', driverRoutes);
 app.use('/api/trips', tripRoutes);
@@ -56,9 +59,6 @@ app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/fuel', fuelRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-
-// Mount additional route groups here as development progresses, e.g.:
-// app.use('/api/analytics',   analyticsRoutes);
 
 // ─── DB Test Endpoint (development only) ─────────────────────────────────────
 // GET /api/db-test
