@@ -1,0 +1,17 @@
+/**
+ * middleware/
+ *
+ * Custom Express middleware functions.
+ *
+ * Suggested files to create here:
+ *   - errorHandler.js    → Global error-handling middleware
+ *   - notFound.js        → 404 catch-all
+ *   - authenticate.js    → JWT / session auth guard
+ *   - validate.js        → Request body validation wrapper
+ *   - requestLogger.js   → HTTP request logging
+ *
+ * Each middleware must follow Express signature:
+ *   (req, res, next) => { ... }
+ * Error-handling middleware takes four args:
+ *   (err, req, res, next) => { ... }
+ */

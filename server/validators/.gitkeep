@@ -1,0 +1,26 @@
+/**
+ * validators/
+ *
+ * Input validation schemas using a library such as Joi or express-validator.
+ *
+ * Naming convention: <entity>.validator.js   e.g. vehicle.validator.js
+ *
+ * Example skeleton (using express-validator):
+ *
+ *   const { body, validationResult } = require('express-validator');
+ *
+ *   const createVehicleRules = [
+ *     body('plateNumber').notEmpty().withMessage('Plate number is required'),
+ *     body('type').isIn(['Bus', 'Van', 'Truck']).withMessage('Invalid vehicle type'),
+ *   ];
+ *
+ *   const validate = (req, res, next) => {
+ *     const errors = validationResult(req);
+ *     if (!errors.isEmpty()) {
+ *       return res.status(422).json({ success: false, errors: errors.array() });
+ *     }
+ *     next();
+ *   };
+ *
+ *   module.exports = { createVehicleRules, validate };
+ */

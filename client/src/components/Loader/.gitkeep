@@ -1,0 +1,6 @@
+/**
+ * components/Loader/
+ *
+ * Loading state component — spinner, skeleton, or progress bar.
+ * Props: size (sm|md|lg), variant (spinner|skeleton|bar), label
+ */

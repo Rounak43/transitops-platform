@@ -1,0 +1,20 @@
+/* MainLayout — application shell */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Everything to the right of the sidebar */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: var(--sidebar-width);
+  background-color: var(--color-bg);
+}
+
+/* Scrollable content area below the navbar */
+.content {
+  flex: 1;
+  overflow-y: auto;
+}

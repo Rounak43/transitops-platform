@@ -1,0 +1,24 @@
+/**
+ * services/
+ *
+ * Business logic layer — sits between controllers and models.
+ * Controllers should never query the database directly; they delegate to services.
+ *
+ * Naming convention: <Entity>Service.js   e.g. VehicleService.js
+ *
+ * Example skeleton:
+ *
+ *   'use strict';
+ *   const VehicleModel = require('../models/VehicleModel');
+ *
+ *   const VehicleService = {
+ *     getAllVehicles: () => VehicleModel.findAll(),
+ *     getVehicleById: (id) => {
+ *       const vehicle = VehicleModel.findById(id);
+ *       if (!vehicle) throw Object.assign(new Error('Vehicle not found'), { status: 404 });
+ *       return vehicle;
+ *     },
+ *   };
+ *
+ *   module.exports = VehicleService;
+ */

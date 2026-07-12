@@ -1,0 +1,2 @@
+Place WOFF2/WOFF font files here if self-hosting fonts.
+For Google Fonts, use a <link> tag in public/index.html instead.

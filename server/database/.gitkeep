@@ -1,0 +1,7 @@
+/**
+ * This file is intentionally left empty.
+ * The transitops.db SQLite file will be auto-created by better-sqlite3
+ * on first server start. This placeholder keeps the folder tracked by Git.
+ *
+ * NOTE: *.db files are excluded from version control via .gitignore.
+ */

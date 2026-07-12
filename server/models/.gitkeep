@@ -1,0 +1,21 @@
+/**
+ * models/
+ *
+ * Each file in this folder represents one data model (entity).
+ * Models wrap the SQLite database connection and expose query helper methods.
+ *
+ * Naming convention: <EntityName>Model.js   e.g. VehicleModel.js
+ *
+ * Example skeleton:
+ *
+ *   'use strict';
+ *   const db = require('../database/db');
+ *
+ *   const VehicleModel = {
+ *     findAll:  () => db.prepare('SELECT * FROM vehicles').all(),
+ *     findById: (id) => db.prepare('SELECT * FROM vehicles WHERE id = ?').get(id),
+ *     // ... create, update, delete
+ *   };
+ *
+ *   module.exports = VehicleModel;
+ */

@@ -1,0 +1,7 @@
+/**
+ * components/Card/
+ *
+ * Reusable Card surface component.
+ * Use for: dashboard metric cards, list item cards, info panels.
+ * Props: title, children, className, footer
+ */

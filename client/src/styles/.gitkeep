@@ -1,0 +1,13 @@
+/**
+ * styles/
+ *
+ * Global shared styles that do not belong to a specific component.
+ *
+ * Suggested files:
+ *   - variables.css    → Additional CSS custom properties (imported by index.css)
+ *   - typography.css   → Heading and text utility classes
+ *   - animations.css   → Keyframe animations (fade, slide, spin)
+ *   - utilities.css    → Single-purpose helper classes (sr-only, visually-hidden)
+ *
+ * Component-level styles live in their respective .module.css files.
+ */

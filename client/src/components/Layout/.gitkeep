@@ -1,0 +1,9 @@
+/**
+ * components/Layout/
+ *
+ * Purpose: Reusable layout primitives (e.g. Page, Section, Grid, Stack).
+ * These are structural wrappers — not to be confused with layouts/ which
+ * contains full page shell layouts like MainLayout.
+ *
+ * Example component: <PageWrapper title="Vehicles">...</PageWrapper>
+ */

@@ -1,0 +1,7 @@
+/**
+ * components/Table/
+ *
+ * Reusable data table component.
+ * Should accept: columns[], data[], onSort, onRowClick, isLoading props.
+ * Integrate with the Loader component for loading states.
+ */

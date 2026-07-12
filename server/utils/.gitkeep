@@ -1,0 +1,12 @@
+/**
+ * utils/
+ *
+ * Pure helper functions shared across the server codebase.
+ * These should be stateless and have no side effects.
+ *
+ * Suggested files:
+ *   - response.js   → Standardised JSON response helpers (sendSuccess, sendError)
+ *   - dateUtils.js  → Date formatting / parsing utilities
+ *   - pagination.js → Cursor / offset pagination helpers
+ *   - logger.js     → Structured console/file logger wrapper
+ */

@@ -1,0 +1,7 @@
+/**
+ * components/Modal/
+ *
+ * Accessible modal dialog component.
+ * Should trap focus, close on Escape key, and support an overlay click-to-close.
+ * Props: isOpen, onClose, title, children, footer
+ */

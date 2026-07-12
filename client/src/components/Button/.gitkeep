@@ -1,0 +1,8 @@
+/**
+ * components/Button/
+ *
+ * Reusable Button component.
+ * Variants: primary | secondary | danger | ghost
+ * Sizes:    sm | md | lg
+ * Props:    onClick, disabled, isLoading, type, children
+ */
