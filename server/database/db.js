@@ -1,67 +1,68 @@
 /**
  * database/db.js
  *
- * Initialises and exports the SQLite connection using sql.js (pure JavaScript).
- * sql.js requires no native compilation and works on all platforms.
+ * Responsibility: SQLite database connection ONLY.
  *
- * No tables are created here — schema migrations live in database/migrations/ (to be added).
+ * - Opens (or creates) transitops.db at the path defined in .env (DB_PATH).
+ * - Enables WAL journal mode for better concurrent read performance.
+ * - Enforces foreign-key constraints.
+ * - Exports a single, reusable `db` instance to be imported across the app.
  *
- * NOTE: sql.js loads the full database into memory. For production workloads
- * with very large databases, consider migrating to better-sqlite3 (requires
- * Visual Studio C++ Build Tools on Windows) or @libsql/client.
+ * DO NOT put schema, seed, or query logic here.
  */
 
 'use strict';
 
-const path   = require('path');
-const fs     = require('fs');
-const initSqlJs = require('sql.js');
+const sqlite3 = require('sqlite3').verbose();
+const path    = require('path');
+const fs      = require('fs');
+
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-// Resolve the database file path
+// ── Resolve DB file path ──────────────────────────────────────────────────────
+// Reads DB_PATH from .env; falls back to ./database/transitops.db
 const DB_PATH = process.env.DB_PATH
   ? path.resolve(__dirname, '..', process.env.DB_PATH)
   : path.join(__dirname, 'transitops.db');
 
-/**
- * Singleton database instance promise.
- * Await this in any module that needs the db connection.
- *
- * Usage:
- *   const { getDb } = require('./database/db');
- *   const db = await getDb();
- *   const result = db.exec('SELECT 1');
- */
-let _db = null;
+// Ensure the target directory exists before sqlite3 tries to open the file
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-async function getDb() {
-  if (_db) return _db;
-
-  const SQL = await initSqlJs();
-
-  // Load existing database file if it exists, otherwise start fresh
-  if (fs.existsSync(DB_PATH)) {
-    const fileBuffer = fs.readFileSync(DB_PATH);
-    _db = new SQL.Database(fileBuffer);
-    console.log(`[DB] SQLite loaded from ${DB_PATH}`);
-  } else {
-    _db = new SQL.Database();
-    console.log(`[DB] SQLite created in-memory (will persist to ${DB_PATH} on save)`);
+// ── Open connection ───────────────────────────────────────────────────────────
+// sqlite3.Database automatically creates the file if it does not exist.
+const db = new sqlite3.Database(DB_PATH, (err) => {
+  if (err) {
+    console.error('[DB] ✖ Failed to connect to SQLite:', err.message);
+    process.exit(1);
   }
+  console.log(`[DB] ✔ Connected → ${DB_PATH}`);
+});
 
-  return _db;
-}
+// ── Pragmas ───────────────────────────────────────────────────────────────────
+// Run as serialized so they execute before any other queries
+db.serialize(() => {
+  // WAL mode: dramatically improves concurrent read performance
+  db.run('PRAGMA journal_mode = WAL;');
+  // Enforce foreign-key relationships (SQLite disables these by default)
+  db.run('PRAGMA foreign_keys = ON;');
+});
 
+// ── Graceful close helper ─────────────────────────────────────────────────────
 /**
- * Persist the in-memory database back to disk.
- * Call this after any write operation to ensure data is not lost on restart.
+ * Closes the database connection cleanly.
+ * Call this during server shutdown (SIGTERM/SIGINT) to avoid data corruption.
  */
-function saveDb() {
-  if (!_db) return;
-  const data = _db.export();
-  const buffer = Buffer.from(data);
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  fs.writeFileSync(DB_PATH, buffer);
+function closeDb() {
+  return new Promise((resolve, reject) => {
+    db.close((err) => {
+      if (err) {
+        console.error('[DB] ✖ Error closing database:', err.message);
+        return reject(err);
+      }
+      console.log('[DB] Connection closed.');
+      resolve();
+    });
+  });
 }
 
-module.exports = { getDb, saveDb };
+module.exports = { db, closeDb };
